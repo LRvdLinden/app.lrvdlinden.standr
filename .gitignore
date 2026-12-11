@@ -1,0 +1,13 @@
+.DS_Store
+xcuserdata/
+DerivedData/
+*.xcuserstate
+android/**/build/
+android/**/.gradle/
+android/**/local.properties
+android/**/*.jks
+android/**/*.keystore
+android/**/build.log
+android/**/dist/
+.idea/
+*.iml

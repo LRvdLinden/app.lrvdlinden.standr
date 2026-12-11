@@ -1,0 +1,54 @@
+package app.lrvdlinden.standr
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.lrvdlinden.standr.ui.MainScreen
+import app.lrvdlinden.standr.ui.OnboardingScreen
+import app.lrvdlinden.standr.ui.StandrTheme
+import app.lrvdlinden.standr.ui.Tab
+
+class MainActivity : ComponentActivity() {
+    /** Scherm uit een link of melding (standr://invullen, standr://overzicht). */
+    private var deepLink by mutableStateOf<Tab?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        handle(intent)
+        setContent {
+            val data by StandrApp.store.data.collectAsStateWithLifecycle()
+            StandrTheme(data.appearance) {
+                if (!data.onboarded) {
+                    OnboardingScreen()
+                } else {
+                    MainScreen(deepLink = deepLink, onDeepLinkHandled = { deepLink = null })
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    private fun handle(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme != "standr") return
+        deepLink = when (uri.host) {
+            "invullen" -> Tab.INVULLEN
+            "insights" -> Tab.INSIGHTS
+            "tarieven" -> Tab.TARIEVEN
+            else -> Tab.OVERZICHT
+        }
+    }
+}

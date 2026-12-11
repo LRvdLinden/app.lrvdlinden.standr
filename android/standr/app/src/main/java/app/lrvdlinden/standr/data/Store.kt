@@ -1,0 +1,88 @@
+package app.lrvdlinden.standr.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+
+/** Bewaart alle gegevens als één JSON-bestand op het toestel (niets op een server). */
+class Store(context: Context) {
+    private val file = File(context.filesDir, "standr.json")
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val _data = MutableStateFlow(load())
+    val data: StateFlow<AppData> = _data
+
+    private val secure: SharedPreferences = try {
+        val key = MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
+        EncryptedSharedPreferences.create(
+            context, "secure", key,
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+        )
+    } catch (e: Exception) {
+        context.getSharedPreferences("secure", Context.MODE_PRIVATE)
+    }
+
+    private fun load(): AppData = try {
+        if (file.exists()) json.decodeFromString<AppData>(file.readText()) else AppData()
+    } catch (e: Exception) {
+        AppData()
+    }
+
+    @Synchronized
+    fun update(change: (AppData) -> AppData) {
+        val next = change(_data.value)
+        _data.value = next
+        try {
+            val tmp = File(file.parentFile, "standr.json.tmp")
+            tmp.writeText(json.encodeToString(next))
+            tmp.renameTo(file)
+        } catch (_: Exception) { }
+    }
+
+    var tibberToken: String?
+        get() = secure.getString("tibber.token", null)?.takeIf { it.isNotBlank() }
+        set(value) { secure.edit().putString("tibber.token", value).apply() }
+
+    // Handige bewerkingen
+
+    fun setSetup(u: Utility, change: (UtilitySetup) -> UtilitySetup) = update { d ->
+        d.copy(setups = Utility.entries.map { if (it == u) change(d.setup(it)) else d.setup(it) })
+    }
+
+    /** Kies een leverancier: een kopie van de ingebouwde tarieven die je daarna kunt aanpassen. */
+    fun chooseSupplier(u: Utility, template: Supplier) = update { d ->
+        val copy = template.copy(id = java.util.UUID.randomUUID().toString())
+        val old = d.setup(u).supplierId
+        d.copy(
+            suppliers = d.suppliers.filter { it.id != old || it.isCustom } + copy,
+            setups = d.setups.map { if (it.utility == u) it.copy(supplierId = copy.id) else it },
+        )
+    }
+
+    fun saveSupplier(s: Supplier, select: Boolean) = update { d ->
+        val list = if (d.suppliers.any { it.id == s.id }) d.suppliers.map { if (it.id == s.id) s else it } else d.suppliers + s
+        d.copy(suppliers = list, setups = if (select) d.setups.map { if (it.utility == s.utility) it.copy(supplierId = s.id) else it } else d.setups)
+    }
+
+    fun deleteSupplier(id: String) = update { d ->
+        d.copy(suppliers = d.suppliers.filter { it.id != id }, setups = d.setups.map { if (it.supplierId == id) it.copy(supplierId = null) else it })
+    }
+
+    fun addReading(r: Reading) = update { it.copy(readings = it.readings + r) }
+    fun deleteReading(id: String) = update { d -> d.copy(readings = d.readings.filter { it.id != id }) }
+
+    /** Automatische metingen (Tibber) vervangen: één per dag, eigen invoer blijft staan. */
+    fun replaceAutomatic(u: Utility, items: List<Reading>) = update { d ->
+        val keep = d.readings.filter { !(it.utility == u && it.kind == ReadingKind.AUTOMATISCH) }
+        d.copy(readings = keep + items)
+    }
+
+    fun addOneOff(o: OneOffCost) = update { it.copy(oneOffs = it.oneOffs + o) }
+    fun deleteOneOff(id: String) = update { d -> d.copy(oneOffs = d.oneOffs.filter { it.id != id }) }
+}

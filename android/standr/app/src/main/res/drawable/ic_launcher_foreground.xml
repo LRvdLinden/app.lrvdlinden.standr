@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- drie rollen van het telwerk -->
+    <path android:fillColor="#FFFFFF" android:pathData="M27,40h12a3,3 0 0 1 3,3v22a3,3 0 0 1 -3,3h-12a3,3 0 0 1 -3,-3v-22a3,3 0 0 1 3,-3z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M48,40h12a3,3 0 0 1 3,3v22a3,3 0 0 1 -3,3h-12a3,3 0 0 1 -3,-3v-22a3,3 0 0 1 3,-3z"/>
+    <path android:fillColor="#4C6BFF" android:pathData="M69,40h12a3,3 0 0 1 3,3v22a3,3 0 0 1 -3,3h-12a3,3 0 0 1 -3,-3v-22a3,3 0 0 1 3,-3z"/>
+    <!-- 0 -->
+    <path android:fillColor="#00000000" android:strokeColor="#121726" android:strokeWidth="3"
+        android:pathData="M33,47c-2.6,0 -3.8,2.4 -3.8,7s1.2,7 3.8,7s3.8,-2.4 3.8,-7s-1.2,-7 -3.8,-7z"/>
+    <!-- 4 -->
+    <path android:fillColor="#00000000" android:strokeColor="#121726" android:strokeWidth="3" android:strokeLineJoin="round"
+        android:pathData="M56,61V47L50,57h8.5"/>
+    <!-- 2 -->
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M71.5,50c0.5,-2 2,-3 3.8,-3c2.3,0 3.8,1.5 3.8,3.6c0,4 -7.6,6.4 -7.6,10.4h7.8"/>
+    <!-- naad van de rollen -->
+    <path android:fillColor="#00000000" android:strokeColor="#121726" android:strokeAlpha="0.3" android:strokeWidth="1"
+        android:pathData="M24,54H84"/>
+</vector>
