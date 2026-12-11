@@ -31,7 +31,7 @@ object Calc {
     fun month(data: AppData, u: Utility, market: Double?, today: LocalDate = LocalDate.now(ZONE)): UtilityMonth {
         val daily = UsageEngine.daily(data.readings(u))
         val status = UsageEngine.monthStatus(daily, today)
-        val supplier = data.supplier(u)
+        val supplier = data.supplierFor(u, today.year)
         val ym = YearMonth.from(today)
         val fraction = today.dayOfMonth.toDouble() / ym.lengthOfMonth()
         val prev = ym.minusMonths(1)
@@ -42,7 +42,7 @@ object Calc {
             usageForecast = status.forecast,
             costSoFar = Costs.partial(status.soFar, supplier, fraction, market),
             costForecast = Costs.month(status.forecast, supplier, market),
-            costPrevious = if (prevUsage > 0) Costs.month(prevUsage, supplier, market) else 0.0,
+            costPrevious = if (prevUsage > 0) Costs.month(prevUsage, data.supplierFor(u, prev.year), market) else 0.0,
             hasData = status.hasData,
         )
     }
@@ -159,7 +159,7 @@ object InsightsData {
             val len = YearMonth.from(day).lengthOfMonth()
             val parts = data.activeUtilities.mapNotNull { u ->
                 val usage = UsageEngine.daily(data.readings(u))[day] ?: return@mapNotNull null
-                val s = data.supplier(u) ?: return@mapNotNull null
+                val s = data.supplierFor(u, day.year) ?: return@mapNotNull null
                 usage * s.effectiveUnitPrice(market) + (s.fixedPerMonth - s.reductionPerYear / 12) / len
             }
             if (parts.isEmpty()) null else parts.sum()
@@ -178,7 +178,7 @@ object InsightsData {
                 val daily = UsageEngine.daily(data.readings(u))
                 val keys = daily.keys.filter { YearMonth.from(it) == m }
                 if (keys.isEmpty()) return@mapNotNull null
-                Costs.month(keys.sumOf { daily[it] ?: 0.0 }, data.supplier(u), market)
+                Costs.month(keys.sumOf { daily[it] ?: 0.0 }, data.supplierFor(u, m.year), market)
             }
             val oneOff = data.oneOffs.filter { YearMonth.from(it.date.toLocalDate()) == m }.sumOf { it.amount }
             if (parts.isEmpty() && oneOff == 0.0) null else parts.sum() + oneOff

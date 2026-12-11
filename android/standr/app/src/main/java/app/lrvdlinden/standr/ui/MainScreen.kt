@@ -277,7 +277,7 @@ fun DetailScreen(u: Utility, onBack: () -> Unit, onEnter: () -> Unit) {
     val data by StandrApp.store.data.collectAsStateWithLifecycle()
     val market = StandrApp.live.averageMarket()
     val m = Calc.month(data, u, market)
-    val s = data.supplier(u)
+    val s = data.currentSupplier(u)
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
         contentPadding = PaddingValues(20.dp),

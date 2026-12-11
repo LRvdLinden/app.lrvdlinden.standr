@@ -45,6 +45,27 @@ class Store(context: Context) {
         } catch (_: Exception) { }
     }
 
+    init {
+        ensureYearRecords()
+    }
+
+    /** Maakt voor de gekozen (ingebouwde) leveranciers automatisch de records van volgende jaren aan, bv. warmte 2027. */
+    fun ensureYearRecords() {
+        val d = _data.value
+        var list = d.suppliers
+        for (u in d.activeUtilities) {
+            val base = d.supplier(u) ?: continue
+            if (base.isCustom) continue
+            for (y in Tariffs.EXTRA_YEARS) {
+                if (base.year == y) continue
+                if (list.none { it.utility == u && it.year == y && !it.isCustom && it.name.equals(base.name, ignoreCase = true) }) {
+                    Tariffs.template(base.name, u, y)?.let { list = list + it.copy(id = java.util.UUID.randomUUID().toString()) }
+                }
+            }
+        }
+        if (list.size != d.suppliers.size) update { it.copy(suppliers = list) }
+    }
+
     var tibberToken: String?
         get() = secure.getString("tibber.token", null)?.takeIf { it.isNotBlank() }
         set(value) { secure.edit().putString("tibber.token", value).apply() }
@@ -63,7 +84,7 @@ class Store(context: Context) {
             suppliers = d.suppliers.filter { it.id != old || it.isCustom } + copy,
             setups = d.setups.map { if (it.utility == u) it.copy(supplierId = copy.id) else it },
         )
-    }
+    }.also { ensureYearRecords() }
 
     fun saveSupplier(s: Supplier, select: Boolean) = update { d ->
         val list = if (d.suppliers.any { it.id == s.id }) d.suppliers.map { if (it.id == s.id) s else it } else d.suppliers + s

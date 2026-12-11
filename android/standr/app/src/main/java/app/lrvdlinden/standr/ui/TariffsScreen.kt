@@ -78,6 +78,30 @@ fun TariffsScreen() {
                 Text("Staat je leverancier er niet bij? Vul zelf alle kosten in.", fontSize = 12.sp, color = S.c.muted)
             }
         }
+        // Tarieven van andere jaren van dezelfde leverancier (bv. warmte 2027, automatisch aangemaakt)
+        val otherYears = data.activeUtilities.flatMap { u ->
+            val sel = data.supplier(u) ?: return@flatMap emptyList()
+            data.suppliers.filter { it.utility == u && it.id != sel.id && it.year != sel.year && it.isCustom == sel.isCustom && it.name.equals(sel.name, ignoreCase = true) }
+        }.sortedWith(compareBy({ it.utility.ordinal }, { it.year }))
+        if (otherYears.isNotEmpty()) {
+            item { SectionTitle("Andere jaren") }
+            otherYears.forEach { s ->
+                item(key = "year-" + s.id) {
+                    Card {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            UtilityBadge(s.utility, 32)
+                            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                Text("${s.utility.title} ${s.year}", fontWeight = FontWeight.Bold, color = S.c.text)
+                                Text(s.name, fontSize = 12.sp, color = S.c.muted)
+                            }
+                            TextButton(onClick = { editing = s }) { Text("Wijzig") }
+                        }
+                        tariffRows(s).forEach { (label, value) -> KeyValue(label, value) }
+                        if (s.note.isNotBlank()) Text(s.note, fontSize = 12.sp, color = S.c.muted)
+                    }
+                }
+            }
+        }
         val custom = data.suppliers.filter { it.isCustom }
         if (custom.isNotEmpty()) {
             item { SectionTitle("Eigen leveranciers") }
@@ -117,7 +141,7 @@ fun TariffsScreen() {
         item {
             Text(
                 "Energiebelasting ${Tariffs.YEAR}: € 0,1108 per kWh en € 0,7268 per m³ gas. Vermindering energiebelasting € 628,96 per jaar. " +
-                    "Belasting op leidingwater € 0,477 per m³. Warmte: ACM-maximum € 40,97 per GJ.",
+                    "Belasting op leidingwater € 0,477 per m³. Warmte: ACM-maximum € 40,97 per GJ (2027: € 59,31 per GJ).",
                 fontSize = 12.sp, color = S.c.muted,
             )
         }
@@ -175,7 +199,8 @@ fun SupplierEditor(initial: Supplier, onDismiss: () -> Unit) {
                             fixedPerYear = p("fixed"), gridPerYear = p("grid"), meterPerYear = p("meter"), rentPerYear = p("rent"),
                             reductionPerYear = p("red"),
                         ),
-                        select = true,
+                        // Een record van een ander jaar (bv. 2027) aanpassen kiest het niet als huidige leverancier.
+                        select = s.year == Tariffs.YEAR,
                     )
                     onDismiss()
                 }) { Text("Bewaar", fontWeight = FontWeight.Bold) }

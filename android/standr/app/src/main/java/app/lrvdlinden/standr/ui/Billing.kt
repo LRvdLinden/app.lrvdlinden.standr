@@ -57,8 +57,8 @@ fun BillingEditor(u: Utility) {
             return@Column
         }
         PillRow(Modifier.fillMaxWidth()) {
-            Pill("Voorschot", b.mode == BillingMode.VOORSCHOT, { store.setBilling(u) { it.copy(mode = BillingMode.VOORSCHOT) } }, Modifier.weight(1f))
-            Pill("Werkelijk per maand", b.mode == BillingMode.WERKELIJK, { store.setBilling(u) { it.copy(mode = BillingMode.WERKELIJK) } }, Modifier.weight(1f))
+            Pill("Voorschot", b.mode == BillingMode.VOORSCHOT, { store.setBilling(u) { it.copy(mode = BillingMode.VOORSCHOT, modeChosen = true) } }, Modifier.weight(1f))
+            Pill("Werkelijk per maand", b.mode == BillingMode.WERKELIJK, { store.setBilling(u) { it.copy(mode = BillingMode.WERKELIJK, modeChosen = true) } }, Modifier.weight(1f))
         }
         Text(b.mode.explanation, fontSize = 12.sp, color = S.c.muted)
         if (b.mode == BillingMode.VOORSCHOT) {

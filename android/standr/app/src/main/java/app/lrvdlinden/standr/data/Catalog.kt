@@ -34,10 +34,19 @@ object Tariffs {
         extraTaxPerUnit = TAP_WATER_TAX, fixedPerYear = fixedPerYear, note = note,
     )
 
+    /** Warmte 2026: ACM-maximum, ook wat Ennatuurlijk rekent (€ 40,97 per GJ, vast € 615,66, meet € 33,73). */
     private fun heat(name: String) = Supplier(
-        id = "tpl-warmte-$name", name = name, utility = Utility.WARMTE, unitPrice = 40.97,
+        id = "tpl-warmte-$name", name = name, utility = Utility.WARMTE, year = 2026, unitPrice = 40.97,
         fixedPerYear = 615.66, meterPerYear = 33.73, rentPerYear = 178.51,
-        note = "ACM-maximum 2026. In 2027 stijgt het maximum naar € 59,31 per GJ.",
+        note = "Tarieven 2026 (ACM-maximum). De afleverset verschilt per situatie: Ennatuurlijk noemt € 217,84 voor een set met koude, " +
+            "en is de set van jou, dan betaal je geen huur. Zet hem dan op 0 of op het bedrag van je rekening.",
+    )
+
+    /** Warmte 2027: ACM-maximum € 59,31 per GJ en max. € 903,53 vaste kosten in totaal (verdeeld naar rato van 2026). */
+    private fun heat2027(name: String) = Supplier(
+        id = "tpl-warmte-$name-2027", name = name, utility = Utility.WARMTE, year = 2027, unitPrice = 59.31,
+        fixedPerYear = 671.89, meterPerYear = 36.81, rentPerYear = 194.83,
+        note = "ACM-maximum 2027, controleer bij je leverancier. De afleverset verschilt per situatie (0 als de set van jou is).",
     )
 
     /** Leveranciers met een Tibber-koppeling. */
@@ -80,7 +89,12 @@ object Tariffs {
         water("WMD Drinkwater", 1.10, 105.00, "Controleer de tarieven op je rekening."),
     )
 
-    private val heatSuppliers = listOf("Ennatuurlijk", "Vattenfall", "Eneco", "HVC", "Firan").map(::heat)
+    private val heatNames = listOf("Ennatuurlijk", "Vattenfall", "Eneco", "HVC", "Firan")
+    private val heatSuppliers = heatNames.map(::heat)
+    private val heatSuppliers2027 = heatNames.map(::heat2027)
+
+    /** Jaren waarvoor er (ook) ingebouwde tarieven zijn naast [YEAR]. */
+    val EXTRA_YEARS = listOf(2027)
 
     fun templates(u: Utility): List<Supplier> = when (u) {
         Utility.STROOM -> electricitySuppliers
@@ -90,6 +104,13 @@ object Tariffs {
     }
 
     fun template(name: String, u: Utility): Supplier? = templates(u).firstOrNull { it.name.equals(name, ignoreCase = true) }
+
+    /** Ingebouwde tarieven van een leverancier voor een bepaald jaar, of null als die er niet zijn. */
+    fun template(name: String, u: Utility, year: Int): Supplier? = when {
+        year == YEAR -> template(name, u)
+        u == Utility.WARMTE && year == 2027 -> heatSuppliers2027.firstOrNull { it.name.equals(name, ignoreCase = true) }
+        else -> null
+    }
 }
 
 /** Voorstel voor netbeheerder en waterbedrijf op basis van de provincie. Altijd te wijzigen. */

@@ -121,8 +121,27 @@ data class AppData(
     /** Voorschot/jaarafrekening per voorziening. Ontbreekt er een, dan volgt de standaard uit het contract. */
     val billings: List<BillingSettings> = emptyList(),
 ) {
-    fun billing(u: Utility): BillingSettings = billings.firstOrNull { it.utility == u }
-        ?: BillingSettings(utility = u, mode = BillingMode.default(supplier(u)?.isDynamic == true))
+    fun billing(u: Utility): BillingSettings {
+        val fallback = BillingMode.default(u, supplier(u))
+        val stored = billings.firstOrNull { it.utility == u } ?: return BillingSettings(utility = u, mode = fallback)
+        // Nooit zelf gekozen: afleiden uit voorziening + leverancier (ook voor eerder opgeslagen instellingen).
+        return if (stored.modeChosen) stored else stored.copy(mode = fallback)
+    }
+
+    /**
+     * Leverancier met de tarieven van een bepaald jaar: het gekozen record als dat jaar klopt, anders een record van
+     * dezelfde leverancier voor dat jaar, anders de ingebouwde tarieven van dat jaar, anders het gekozen record.
+     */
+    fun supplierFor(u: Utility, year: Int): Supplier? {
+        val base = supplier(u) ?: return null
+        if (base.year == year) return base
+        return suppliers.firstOrNull { it.utility == u && it.year == year && it.isCustom == base.isCustom && it.name.equals(base.name, ignoreCase = true) }
+            ?: (if (!base.isCustom) Tariffs.template(base.name, u, year) else null)
+            ?: base
+    }
+
+    /** Leverancier met de tarieven van dit jaar. */
+    fun currentSupplier(u: Utility): Supplier? = supplierFor(u, java.time.LocalDate.now(ZONE).year)
 
     fun setup(u: Utility): UtilitySetup = setups.firstOrNull { it.utility == u } ?: UtilitySetup(u)
     fun supplier(u: Utility): Supplier? = setup(u).supplierId?.let { id -> suppliers.firstOrNull { it.id == id } }

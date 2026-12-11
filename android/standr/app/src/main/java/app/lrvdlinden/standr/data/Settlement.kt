@@ -17,8 +17,18 @@ enum class BillingMode(val label: String, val explanation: String) {
         "Geen jaarafrekening: je betaalt elke maand je werkelijke verbruik.");
 
     companion object {
-        /** Dynamische contracten (Tibber, Frank Energie, ANWB Energie, Zonneplan) rekenen elke maand af. */
-        fun default(dynamic: Boolean) = if (dynamic) WERKELIJK else VOORSCHOT
+        /** Leveranciers met dynamische contracten die elke maand het werkelijke verbruik afrekenen. */
+        val MONTHLY_ACTUAL_SUPPLIERS = setOf("tibber", "frank energie", "anwb energie", "zonneplan")
+
+        /**
+         * Standaard betaalwijze: water, stadsverwarming (bv. Ennatuurlijk: vast maandvoorschot) en niet-dynamische
+         * energie hebben een voorschot + jaarafrekening; alleen dynamische leveranciers rekenen elke maand werkelijk af.
+         */
+        fun default(u: Utility, supplier: Supplier?): BillingMode = when {
+            u == Utility.WATER || u == Utility.WARMTE -> VOORSCHOT
+            supplier != null && (supplier.isDynamic || supplier.name.trim().lowercase() in MONTHLY_ACTUAL_SUPPLIERS) -> WERKELIJK
+            else -> VOORSCHOT
+        }
     }
 }
 
@@ -32,6 +42,8 @@ data class BillingSettings(
     val settlementMonth: Int = 0,
     /** Alleen bij stroom: één termijnbedrag voor stroom en gas bij dezelfde leverancier. */
     val combinedWithGas: Boolean = false,
+    /** Heeft de gebruiker de betaalwijze zelf gekozen? Zo niet, dan volgt die uit voorziening + leverancier. */
+    val modeChosen: Boolean = false,
 ) {
     val isComplete: Boolean get() = advanceAmount > 0 && settlementMonth in 1..12
 
@@ -124,13 +136,17 @@ object Settlement {
         var rest = 0.0
         var coveredDays = 0.0
         for (g in group) {
-            val supplier = data.supplier(g)
             val daily = UsageEngine.daily(data.readings(g))
             val first = daily.keys.minOrNull()
             val last = daily.keys.maxOrNull()
             val average = UsageEngine.averagePerDay(daily, 30, today)
                 ?: if (daily.isEmpty()) 0.0 else daily.values.sum() / daily.size
-            val price = supplier?.effectiveUnitPrice(if (g == Utility.STROOM) market else null) ?: 0.0
+            // Prijs per jaar: een periode over de jaarwissel rekent elke dag met het tarief van zijn eigen jaar.
+            val thisYear = today.year
+            val priceByYear = HashMap<Int, Double>()
+            fun price(year: Int) = priceByYear.getOrPut(year) {
+                data.supplierFor(g, year)?.effectiveUnitPrice(if (g == Utility.STROOM && year == thisYear) market else null) ?: 0.0
+            }
             var day = start
             while (day.isBefore(end)) {
                 val usage = when {
@@ -141,13 +157,14 @@ object Settlement {
                     daily[day.minusYears(1)] != null -> daily[day.minusYears(1)]!!
                     else -> average
                 }
-                if (day.isBefore(today)) soFar += usage * price else rest += usage * price
+                val cost = usage * price(day.year)
+                if (day.isBefore(today)) soFar += cost else rest += cost
                 day = day.plusDays(1)
             }
             // Vaste kosten (min vermindering energiebelasting) per maand, naar rato tot vandaag.
-            val fixed = supplier?.let { it.fixedPerMonth - it.reductionPerYear / 12 } ?: 0.0
             var m = YearMonth.from(start)
             while (m.atDay(1).isBefore(end)) {
+                val fixed = data.supplierFor(g, m.year)?.let { it.fixedPerMonth - it.reductionPerYear / 12 } ?: 0.0
                 val mStart = m.atDay(1).atStartOfDay(ZONE)
                 val mEnd = m.plusMonths(1).atDay(1).atStartOfDay(ZONE)
                 val total = java.time.Duration.between(mStart, mEnd).seconds.toDouble()
