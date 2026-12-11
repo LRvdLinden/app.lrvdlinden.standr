@@ -1,0 +1,47 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:393px;height:852px;overflow:hidden}
+body{font-family:-apple-system,"SF Pro Text","Inter",system-ui,sans-serif;color:#121726;
+ background:linear-gradient(160deg,#3651E8 0%,#2B3FB8 55%,#121726 100%);-webkit-font-smoothing:antialiased}
+.wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:64px 0 0}
+h1{color:#fff;font-size:33px;line-height:1.05;font-weight:800;letter-spacing:-.03em;text-align:center;padding:0 7%}
+.sub{color:#D7DEFF;font-size:16px;line-height:1.3;text-align:center;margin-top:10px;padding:0 9%}
+.dev{position:relative;margin-top:26px;width:314px;height:681px;border-radius:52px;background:#0B0E17;padding:10px;
+ box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.dev.ipad{border-radius:0px}
+.dev.ipad .island{display:none}
+.scr{width:100%;height:100%;border-radius:43px;background:#F2F2F7;overflow:hidden;position:relative;font-size:13px}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:96px;height:28px;border-radius:14px;background:#0B0E17;z-index:5}
+.status{height:50px;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0 30px;font-weight:600;font-size:14px}
+.body{padding:4px 16px 0}
+.lt{font-size:32px;font-weight:800;letter-spacing:-.02em;margin:6px 2px 10px}
+.card{background:#fff;border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.dark{background:#121726;color:#fff}
+.muted{color:#6B7280}.small{font-size:12px}
+.row{display:flex;justify-content:space-between;align-items:center}
+.sec{font-size:13px;font-weight:600;color:#6B7280;margin:14px 4px 6px}
+.ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:11px;flex:none}
+.tab{position:absolute;left:10px;right:10px;bottom:22px;height:64px;border-radius:32px;background:rgba(255,255,255,.98);
+ box-shadow:0 2px 12px rgba(0,0,0,.08);display:flex;justify-content:space-around;align-items:center;font-size:10px;font-weight:600;color:#121726}
+.tab span{display:flex;flex-direction:column;align-items:center;gap:3px}.tab .on{color:#3651E8}
+.tab i{width:22px;height:22px;border-radius:6px;border:2.2px solid currentColor;display:block}
+.pos{color:#1F7A4D;font-weight:600}.neg{color:#B25E00;font-weight:600}
+.pill{display:inline-flex;gap:2px;background:#ECEEF4;border-radius:999px;padding:3px}
+.pill b{padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;color:#6B7280}
+.pill b.on{background:#fff;color:#121726;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.field{background:#fff;border-radius:12px;padding:13px 14px;display:flex;justify-content:space-between;font-size:15px}
+.btn{background:#3651E8;color:#fff;text-align:center;font-weight:700;border-radius:14px;padding:14px;font-size:16px}
+</style></head><body><div class="wrap"><h1>Meterstand invullen in seconden</h1><p class="sub">Standr rekent je verbruik uit</p><div class="dev"><div class="scr"><div class="island"></div><div class="status"><span>9:41</span><span>●●● 100%</span></div><div class="body"><div class="lt">Invullen</div>
+<div class="pill" style="width:100%;display:flex"><b class="on" style="flex:1;text-align:center">Water</b><b style="flex:1;text-align:center">Warmte</b><b style="flex:1;text-align:center">Gas</b></div>
+<div style="margin-top:12px" class="pill"><b class="on">Meterstand</b><b>Verbruik</b></div>
+<div class="sec">Nieuwe meterstand</div>
+<div class="field"><span>Stand</span><b>612,48 m³</b></div><div style="height:8px"></div>
+<div class="field"><span>Datum</span><b>1 dec 2026</b></div><div style="height:8px"></div>
+<div class="field"><span>Nieuwe meter</span><span style="width:46px;height:28px;border-radius:14px;background:#E3E5EC;display:inline-block"></span></div>
+<div class="small muted" style="margin:8px 4px 14px">Vorige stand 604,08 m³ op 1 nov · verbruik 8,40 m³</div>
+<div class="btn">Bewaar</div>
+<div class="sec">Eerder ingevuld</div>
+<div class="card" style="padding:0">
+<div class="row" style="padding:12px 14px;border-bottom:1px solid #EEF0F4"><span>1 nov 2026<div class="muted small">Meterstand</div></span><b>604,08 m³</b></div>
+<div class="row" style="padding:12px 14px"><span>1 okt 2026<div class="muted small">Meterstand</div></span><b>595,61 m³</b></div></div>
+</div><div class="tab"><span class=""><i></i>Overzicht</span><span class=""><i></i>Insights</span><span class="on"><i></i>Invullen</span><span class=""><i></i>Tarieven</span><span class=""><i></i>Instellingen</span></div></div></div></div></body></html>

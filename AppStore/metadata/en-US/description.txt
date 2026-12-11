@@ -1,0 +1,20 @@
+Standr shows what your home costs every month. Enter your meter readings, or connect Tibber, and instantly see usage and costs for electricity, gas, water and district heating in the Netherlands.
+
+• One overview: costs so far this month, a forecast for the whole month and a comparison with last month.
+• Electricity price now: the current price per kWh with an hourly chart, so you can pick the cheapest moment.
+• Annual bill estimate: enter your monthly advance and settlement month and see, per utility, whether you will roughly pay extra or get money back, with a suggested advance amount.
+• Meter reading or usage: Standr calculates usage between two readings and warns about readings that don't add up. Meter replaced? Turn on 'New meter'.
+• Automatic with Tibber: usage and prices come in by themselves. You can check and adjust everything.
+• Charts: usage, cost and electricity price per hour, day, week, month and year, compared with last year.
+• Dutch rates for 2026 and 2027: energy tax, tap water tax and the ACM maximum rates for district heating are built in. Supplier not listed? Create your own with all its costs.
+• One-off costs, such as a new water meter, count in the right month.
+• A reminder on the 1st of each month to enter your meter readings.
+• Start with your postcode: Standr suggests your grid operator and water company.
+• Home Screen widgets, Siri shortcuts and an Apple Watch app to enter readings at the meter cupboard.
+• Syncs through your own iCloud across iPhone, iPad and Apple Watch.
+
+Privacy: no account needed and no data collected. Your readings stay on your devices and in your own iCloud.
+
+Standr is made in the Netherlands for Dutch households. The app is available in Dutch. Amounts are estimates; your actual bill depends on your supplier.
+
+More apps by the developer at lrvdlinden.app.

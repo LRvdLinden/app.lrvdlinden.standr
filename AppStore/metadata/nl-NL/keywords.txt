@@ -1,0 +1,1 @@
+stroom,gas,water,stadsverwarming,verbruik,jaarafrekening,termijnbedrag,tibber,warmte,kwh,meter

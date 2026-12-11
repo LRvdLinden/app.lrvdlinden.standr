@@ -1,0 +1,17 @@
+Standr Privacy Policy
+
+Standr does not collect personal data. There is no account, no advertising, no analytics and no tracking.
+
+Where is your data stored?
+Your meter readings, usage, suppliers, rates and settings are stored on your own devices. On iPhone, iPad and Apple Watch, Standr syncs through your own iCloud (Apple's private database). The developer has no access to it. On Android, the data stays on your device.
+
+Which services does the app contact?
+• PDOK Locatieserver (Dutch Kadaster): when you look up your address during onboarding, your postcode and house number are sent to api.pdok.nl to retrieve your address and province.
+• EnergyZero: the app retrieves public energy prices from api.energyzero.nl. No data about you is sent.
+• Tibber: only if you enter your own Tibber token, the app uses it to retrieve your prices and usage from api.tibber.com. The token is stored only in your device's Keychain (Android: encrypted on the device).
+
+Notifications
+The reminder on the 1st of each month is a local notification on your device. Nothing is sent to a server.
+
+Contact
+Questions or found a bug? Report it at https://github.com/LRvdLinden/app.lrvdlinden.standr/issues or visit https://standr.lrvdlinden.app/support/.

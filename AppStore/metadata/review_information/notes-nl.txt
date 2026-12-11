@@ -1,0 +1,24 @@
+(Nederlandse referentie, niet uploaden; de Engelse versie staat in notes.txt)
+
+WAT DE APP DOET
+Standr helpt huishoudens in Nederland om meterstanden, verbruik en kosten van stroom, gas, water en stadsverwarming per maand en jaar bij te houden, met een indicatie of je bij de jaarafrekening moet bijbetalen of geld terugkrijgt. De app is in het Nederlands.
+
+TESTEN
+1. Start de app; na de splash volgen 5 welkomstschermen.
+2. "Waar woon je?": postcode 1012 JS, huisnummer 1, "Zoek mijn adres" (PDOK). Overslaan mag.
+3. Kies voorzieningen en leveranciers, of "Eigen leverancier…".
+4. Kies per voorziening Meterstand of Verbruik. Automatisch (Tibber-token) is optioneel.
+5. Optioneel termijnbedrag en afrekenmaand; meldingen toestaan of weigeren.
+6. Invullen: Water, stand 600 bewaren, daarna 608 met een latere datum.
+7. Overzicht: kosten, prognose, stroomprijs, kaart per voorziening met kostenopbouw en jaarafrekening-indicatie.
+8. Insights: grafieken U D W M J en vergelijken.
+9. Tarieven: tarieven 2026/2027, eigen leveranciers, eenmalige kosten.
+10. Instellingen: weergave, herinnering, links en kaart "Meer apps van de ontwikkelaar".
+Widgets "Deze maand" en "Stroomprijs"; Apple Watch-app voor kosten en stand invullen.
+
+REGIO / DATA: bedoeld voor Nederland; buiten NL kan de adresstap leeg blijven en overgeslagen worden. Grafieken blijven leeg tot er twee standen zijn.
+BRONNEN: PDOK (Kadaster), EnergyZero, Tibber (alleen met eigen token). Onafhankelijk, niet gelieerd aan overheid of energiebedrijf.
+TOESTEMMINGEN: alleen meldingen (lokaal), app werkt ook zonder.
+ACCOUNT: geen login; opslag op het apparaat en in de eigen iCloud.
+AANKOPEN/RECLAME: geen.
+OVERIG: review-vraag hoogstens 1x per week (eerste keer na 4 uur), kaart "Meer apps" naar lrvdlinden.app, Siri-opdrachten.

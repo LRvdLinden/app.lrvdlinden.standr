@@ -1,0 +1,1 @@
+Eerste versie van Standr: meterstanden, verbruik en kosten van stroom, gas, water en stadsverwarming, met een indicatie van je jaarafrekening.

@@ -1,0 +1,38 @@
+WHAT THE APP DOES
+Standr helps households in the Netherlands track meter readings, usage and costs for electricity, gas, water and district heating per month and year. It also estimates whether the annual utility bill will mean paying extra or getting money back. The app is in Dutch.
+
+HOW TO TEST
+1. Launch the app. After a short splash, the onboarding starts (5 steps).
+2. Step "Waar woon je?": enter postcode 1012 JS and house number 1, tap "Zoek mijn adres" (address lookup via the public PDOK service). You may also skip this step.
+3. Select utilities (e.g. Stroom, Water, Stadsverwarming) and pick a supplier for each, or tap "Eigen leverancier…" to create one with your own rates.
+4. Choose the input method per utility: "Meterstand" (meter reading) or "Verbruik" (usage). "Automatisch" requires a personal Tibber token and is optional; everything can be tested without it.
+5. Optionally enter an advance amount and settlement month ("Afrekening"), then allow notifications (or decline).
+6. Tab "Invullen": choose Water, enter a reading (e.g. 600), save; then enter a second, higher reading with a later date (e.g. 608). Usage and costs appear on "Overzicht".
+7. Tab "Overzicht": costs this month, forecast, the current electricity price chart and a card per utility. Tap a card for the cost breakdown and the annual bill estimate ("Jaarafrekening (indicatie)").
+8. Tab "Insights": charts per hour/day/week/month/year (U D W M J) and comparison with earlier periods.
+9. Tab "Tarieven": built-in 2026/2027 rates, custom suppliers and one-off costs.
+10. Tab "Instellingen": appearance, reminder time, privacy/support links and the "Meer apps van de ontwikkelaar" card.
+Widgets: add "Deze maand" or "Stroomprijs" from the Home Screen widget gallery. Apple Watch: open Standr on the paired watch to see this month's costs and enter a reading.
+
+REGION / DATA NOTES
+The app is designed for the Netherlands (Dutch postcodes, Dutch tax rates and suppliers). Outside the Netherlands the address lookup may find nothing; the step can be skipped and all other features work with manually entered readings. Charts and forecasts stay empty until at least two readings are entered; this is expected, not a bug.
+
+DATA SOURCES
+- PDOK Locatieserver (Dutch Kadaster, public open data) for address lookup.
+- EnergyZero public price API for market electricity/gas prices.
+- Tibber API, only with the user's own personal token.
+Built-in rates come from public sources (Dutch tax authority, water companies, ACM). The app is independent and not affiliated with any government body or energy company.
+
+PERMISSIONS
+Notifications only, requested in the last onboarding step for the monthly reminder (local notifications). The app works fully when declined.
+
+ACCOUNT
+No login required. Data is stored on device and synced via the user's private iCloud (CloudKit).
+
+IN-APP PURCHASES / ADS
+The app contains no in-app purchases, subscriptions or ads.
+
+OTHER
+- A review prompt (requestReview) may appear at most once per week, the first time 4 hours after first use, never during onboarding.
+- "Meer apps van de ontwikkelaar" links to the developer's website lrvdlinden.app.
+- Siri / Shortcuts: "Vul meterstand in met Standr" and "Wat kost stroom nu met Standr".

@@ -1,0 +1,1 @@
+First release of Standr: meter readings, usage and costs for electricity, gas, water and district heating, with an estimate of your annual bill.
