@@ -71,7 +71,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun OnboardingScreen() {
     var step by rememberSaveable { mutableIntStateOf(0) }
-    val last = 4
+    val last = 5
     Column(Modifier.fillMaxSize().background(if (step == 0) Night else S.c.background).statusBarsPadding().navigationBarsPadding()) {
         if (step > 0) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -86,6 +86,7 @@ fun OnboardingScreen() {
                 1 -> AddressStep { step = 2 }
                 2 -> UtilitiesStep { step = 3 }
                 3 -> ModesStep { step = 4 }
+                4 -> BillingStep { step = 5 }
                 else -> NotifyStep()
             }
         }
@@ -279,6 +280,27 @@ private fun ModesStep(onNext: () -> Unit) {
                 status?.let { Text(it, fontSize = 13.sp, color = S.c.muted) }
             }
         }
+    }
+}
+
+@Composable
+private fun BillingStep(onNext: () -> Unit) {
+    val data by StandrApp.store.data.collectAsStateWithLifecycle()
+    StepColumn(
+        "Voorschot en jaarafrekening", "Vul je termijnbedrag en de maand van je jaarafrekening in. Dan zie je of je straks moet bijbetalen of " +
+            "geld terugkrijgt. Je kunt dit ook later doen in Instellingen.",
+        "Volgende", onNext = onNext,
+    ) {
+        data.activeUtilities.forEach { u ->
+            Card {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    UtilityBadge(u, 28); Spacer(Modifier.width(10.dp))
+                    Text(u.title, fontWeight = FontWeight.SemiBold, color = S.c.text)
+                }
+                BillingEditor(u)
+            }
+        }
+        TextButton(onClick = onNext) { Text("Later invullen") }
     }
 }
 

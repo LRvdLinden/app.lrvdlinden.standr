@@ -205,6 +205,7 @@ fun OverviewScreen(onOpen: (Utility) -> Unit, onEnter: () -> Unit) {
                                 Text("prognose ${Format.euro(m.costForecast)}", fontSize = 11.sp, color = S.c.muted)
                             }
                         }
+                        SettlementLine(app.lrvdlinden.standr.data.Settlement.status(m.utility, data, market)) { onOpen(m.utility) }
                     }
                 }
             }
@@ -323,5 +324,8 @@ fun DetailScreen(u: Utility, onBack: () -> Unit, onEnter: () -> Unit) {
                 Card(onClick = onEnter) { Text("Meterstand invullen", fontWeight = FontWeight.SemiBold, color = S.c.accent) }
             }
         }
+        val settlement = app.lrvdlinden.standr.data.Settlement.status(u, data, market)
+        if (settlement is app.lrvdlinden.standr.data.SettlementStatus.Ready) item { SettlementDetail(settlement.result) }
+        item { Card { BillingEditor(u) } }
     }
 }

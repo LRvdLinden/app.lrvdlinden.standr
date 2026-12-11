@@ -118,7 +118,12 @@ data class AppData(
     val appearance: String = "system",
     val reminderEnabled: Boolean = true,
     val reminderHour: Int = 9,
+    /** Voorschot/jaarafrekening per voorziening. Ontbreekt er een, dan volgt de standaard uit het contract. */
+    val billings: List<BillingSettings> = emptyList(),
 ) {
+    fun billing(u: Utility): BillingSettings = billings.firstOrNull { it.utility == u }
+        ?: BillingSettings(utility = u, mode = BillingMode.default(supplier(u)?.isDynamic == true))
+
     fun setup(u: Utility): UtilitySetup = setups.firstOrNull { it.utility == u } ?: UtilitySetup(u)
     fun supplier(u: Utility): Supplier? = setup(u).supplierId?.let { id -> suppliers.firstOrNull { it.id == id } }
     val activeUtilities: List<Utility> get() = Utility.entries.filter { setup(it).isActive }

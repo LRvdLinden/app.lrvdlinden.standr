@@ -91,6 +91,17 @@ fun SettingsScreen() {
             }
         }
         item { TibberCard() }
+        data.activeUtilities.forEach { u ->
+            item {
+                Card {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        UtilityBadge(u, 28); Spacer(Modifier.width(10.dp))
+                        Text(u.title, fontWeight = FontWeight.SemiBold, color = S.c.text)
+                    }
+                    BillingEditor(u)
+                }
+            }
+        }
         item {
             Card {
                 Row(verticalAlignment = Alignment.CenterVertically) {

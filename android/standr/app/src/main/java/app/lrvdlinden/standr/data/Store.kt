@@ -74,6 +74,11 @@ class Store(context: Context) {
         d.copy(suppliers = d.suppliers.filter { it.id != id }, setups = d.setups.map { if (it.supplierId == id) it.copy(supplierId = null) else it })
     }
 
+    fun setBilling(u: Utility, change: (BillingSettings) -> BillingSettings) = update { d ->
+        val next = change(d.billing(u))
+        d.copy(billings = d.billings.filter { it.utility != u } + next)
+    }
+
     fun addReading(r: Reading) = update { it.copy(readings = it.readings + r) }
     fun deleteReading(id: String) = update { d -> d.copy(readings = d.readings.filter { it.id != id }) }
 
