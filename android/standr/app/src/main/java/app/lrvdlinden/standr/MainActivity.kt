@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // Account: bij openen synchroniseren en daarna elke 15 minuten zolang de app op de voorgrond is.
+        // Tarieven van de server: hoogstens één keer per 24 uur.
+        app.lrvdlinden.standr.data.RemoteCatalog.refreshInBackground()
         foregroundSync?.cancel()
         foregroundSync = lifecycleScope.launch {
             while (true) {

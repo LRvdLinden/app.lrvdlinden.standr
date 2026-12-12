@@ -62,8 +62,8 @@ object Tariffs {
         ),
     )
 
-    /** Leveranciers met een Tibber-koppeling. */
-    val tibberSuppliers = setOf("Tibber")
+    /** Leveranciers met een Tibber-koppeling (ingebouwd en volgens de server). */
+    val tibberSuppliers: Set<String> get() = setOf("Tibber") + RemoteCatalog.tibberNames
 
     private val electricitySuppliers = listOf(
         electricity("Tibber", true, 5.99),
@@ -107,24 +107,61 @@ object Tariffs {
     private val heatSuppliers2027 = heatNames.map(::heat2027)
 
     /** Jaren waarvoor er (ook) ingebouwde tarieven zijn naast [YEAR]. */
-    val EXTRA_YEARS = listOf(2027)
+    private val BUNDLED_EXTRA_YEARS = listOf(2027)
 
-    fun templates(u: Utility): List<Supplier> = when (u) {
+    // --- Ingebouwde lijst (terugval als de server niet bereikbaar is of nog nooit is opgehaald) ---
+
+    private fun bundledTemplates(u: Utility): List<Supplier> = when (u) {
         Utility.STROOM -> electricitySuppliers
         Utility.GAS -> gasSuppliers
         Utility.WATER -> waterSuppliers
         Utility.WARMTE -> heatSuppliers
     }
 
-    fun template(name: String, u: Utility): Supplier? = templates(u).firstOrNull { it.name.equals(name, ignoreCase = true) }
-
-    /** Ingebouwde tarieven van een leverancier voor een bepaald jaar, of null als die er niet zijn. */
-    fun template(name: String, u: Utility, year: Int): Supplier? = when {
-        year == YEAR -> template(name, u)
+    /** Ingebouwd sjabloon van een leverancier voor een jaar (zonder servergegevens). */
+    fun bundledTemplate(name: String, u: Utility, year: Int): Supplier? = when {
+        year == YEAR -> bundledTemplates(u).firstOrNull { it.name.equals(name, ignoreCase = true) }
         u == Utility.WARMTE && year == 2027 -> heatSuppliers2027.firstOrNull { it.name.equals(name, ignoreCase = true) }
         u == Utility.WATER && year == 2027 -> waterSuppliers2027.firstOrNull { it.name.equals(name, ignoreCase = true) }
         else -> null
     }
+
+    private fun bundledYears(u: Utility): Set<Int> = setOf(YEAR) + when (u) {
+        Utility.WARMTE, Utility.WATER -> BUNDLED_EXTRA_YEARS
+        else -> emptyList()
+    }
+
+    // --- Samengevoegd met de server (docs/tariff-catalog.md) ---
+    // Een serverrij met dezelfde (voorziening, naam, jaar) vervangt het ingebouwde sjabloon; rijen die alleen op de
+    // server staan komen erbij; ingebouwde rijen die niet op de server staan blijven.
+
+    /** Alle jaren met sjablonen voor een voorziening (ingebouwd + server). */
+    fun years(u: Utility): Set<Int> = bundledYears(u) + RemoteCatalog.templates.filter { it.utility == u }.map { it.year }
+
+    /** Jaren naast [YEAR] waarvoor de app automatisch records aanmaakt (bv. 2027). */
+    fun extraYears(u: Utility): List<Int> = years(u).filter { it != YEAR }.sorted()
+
+    /** Sjablonen van een jaar, in de volgorde van de ingebouwde lijst en daarna de nieuwe van de server. */
+    fun templates(u: Utility, year: Int): List<Supplier> {
+        val remote = RemoteCatalog.templates.filter { it.utility == u && it.year == year }
+        val bundled = when (year) {
+            YEAR -> bundledTemplates(u)
+            else -> (heatSuppliers2027 + waterSuppliers2027).filter { it.utility == u && it.year == year }
+        }
+        val merged = bundled.map { b -> remote.firstOrNull { it.name.equals(b.name, ignoreCase = true) } ?: b }
+        val extra = remote.filter { r -> bundled.none { it.name.equals(r.name, ignoreCase = true) } }
+        return merged + extra
+    }
+
+    /** Keuzelijst van het huidige tariefjaar. */
+    fun templates(u: Utility): List<Supplier> = templates(u, YEAR)
+
+    fun template(name: String, u: Utility): Supplier? = template(name, u, YEAR)
+
+    /** Sjabloon van een leverancier voor een bepaald jaar (server, anders ingebouwd), of null. */
+    fun template(name: String, u: Utility, year: Int): Supplier? =
+        RemoteCatalog.templates.firstOrNull { it.utility == u && it.year == year && it.name.equals(name, ignoreCase = true) }
+            ?: bundledTemplate(name, u, year)
 }
 
 /** Voorstel voor netbeheerder en waterbedrijf op basis van de provincie. Altijd te wijzigen. */

@@ -64,14 +64,54 @@ class Store(context: Context) {
         for (u in d.activeUtilities) {
             val base = d.supplier(u) ?: continue
             if (base.isCustom) continue
-            for (y in Tariffs.EXTRA_YEARS) {
+            for (y in Tariffs.extraYears(u)) {
                 if (base.year == y) continue
                 if (list.none { it.utility == u && it.year == y && !it.isCustom && it.name.equals(base.name, ignoreCase = true) }) {
-                    Tariffs.template(base.name, u, y)?.let { list = list + it.copy(id = java.util.UUID.randomUUID().toString()) }
+                    Tariffs.template(base.name, u, y)?.let { t ->
+                        list = list + t.copy(id = java.util.UUID.randomUUID().toString(), templateFingerprint = RemoteCatalog.fingerprint(t))
+                    }
                 }
             }
         }
         if (list.size != d.suppliers.size) update { it.copy(suppliers = list) }
+    }
+
+    /**
+     * Neemt nieuwe sjabloontarieven (van de server) over in records van ingebouwde leveranciers, maar alleen als de
+     * gebruiker die records niet heeft aangepast (docs/tariff-catalog.md):
+     * - met vingerafdruk: alleen als de huidige tarieven nog precies die vingerafdruk hebben;
+     * - zonder vingerafdruk (records van vóór deze versie): alleen als ze exact gelijk zijn aan het ingebouwde sjabloon.
+     * Eigen leveranciers, aangepaste tarieven en alle andere gegevens blijven altijd zoals ze zijn.
+     */
+    fun applyTemplateUpdates() {
+        val d = _data.value
+        var changed = false
+        val list = d.suppliers.map { s ->
+            if (s.isCustom) return@map s
+            val t = Tariffs.template(s.name, s.utility, s.year) ?: return@map s
+            val current = RemoteCatalog.fingerprint(s)
+            val target = RemoteCatalog.fingerprint(t)
+            // Al precies gelijk aan het sjabloon (bv. op een ander toestel bijgewerkt en gesynchroniseerd): alleen de
+            // vingerafdruk vastleggen, de tarieven blijven zoals ze zijn.
+            if (current == target) {
+                if (s.templateFingerprint == target) return@map s
+                changed = true
+                return@map s.copy(templateFingerprint = target)
+            }
+            val unmodified = when (val fp = s.templateFingerprint) {
+                null -> Tariffs.bundledTemplate(s.name, s.utility, s.year)?.let { RemoteCatalog.fingerprint(it) == current } ?: false
+                else -> fp == current
+            }
+            if (!unmodified) return@map s
+            changed = true
+            s.copy(
+                isDynamic = t.isDynamic, unitPrice = t.unitPrice, dynamicMarkup = t.dynamicMarkup,
+                energyTaxPerUnit = t.energyTaxPerUnit, extraTaxPerUnit = t.extraTaxPerUnit, fixedPerYear = t.fixedPerYear,
+                gridPerYear = t.gridPerYear, meterPerYear = t.meterPerYear, rentPerYear = t.rentPerYear,
+                reductionPerYear = t.reductionPerYear, note = t.note, templateFingerprint = target,
+            )
+        }
+        if (changed) update { it.copy(suppliers = list) }
     }
 
     var tibberToken: String?
@@ -106,7 +146,7 @@ class Store(context: Context) {
 
     /** Kies een leverancier: een kopie van de ingebouwde tarieven die je daarna kunt aanpassen. */
     fun chooseSupplier(u: Utility, template: Supplier) = update { d ->
-        val copy = template.copy(id = java.util.UUID.randomUUID().toString())
+        val copy = template.copy(id = java.util.UUID.randomUUID().toString(), templateFingerprint = RemoteCatalog.fingerprint(template))
         val old = d.setup(u).supplierId
         d.copy(
             suppliers = d.suppliers.filter { it.id != old || it.isCustom } + copy,

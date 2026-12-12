@@ -65,6 +65,12 @@ data class Supplier(
     val rentPerYear: Double = 0.0,
     val reductionPerYear: Double = 0.0,
     val note: String = "",
+    /**
+     * Vingerafdruk van de tarieven van het sjabloon waaruit dit record is gemaakt ([RemoteCatalog.fingerprint]).
+     * Alleen zolang de huidige tarieven daar nog precies gelijk aan zijn, mag een nieuw sjabloon (van de server) ze
+     * bijwerken. Leeg bij eigen leveranciers en records van vóór deze versie. Wordt niet gesynchroniseerd.
+     */
+    val templateFingerprint: String? = null,
 ) {
     /** Vaste kosten per maand (zonder vermindering). */
     val fixedPerMonth: Double get() = (fixedPerYear + gridPerYear + meterPerYear + rentPerYear) / 12

@@ -556,13 +556,16 @@ object Account {
                 val id = r.s("id")
                 if (r.b("deleted") == true) { map.remove(id); continue }
                 val u = utilityOf(r.s("utility")) ?: continue
+                val previous = map[id]
                 map[id] = Supplier(id = id, name = r.s("name"), utility = u, year = r.i("year") ?: Tariffs.YEAR,
                     isCustom = r.b("is_custom") ?: false, isDynamic = r.b("is_dynamic") ?: false,
                     unitPrice = r.d("unit_price") ?: 0.0, dynamicMarkup = r.d("dynamic_markup") ?: 0.0,
                     energyTaxPerUnit = r.d("energy_tax_per_unit") ?: 0.0, extraTaxPerUnit = r.d("extra_tax_per_unit") ?: 0.0,
                     fixedPerYear = r.d("fixed_per_year") ?: 0.0, gridPerYear = r.d("grid_per_year") ?: 0.0,
                     meterPerYear = r.d("meter_per_year") ?: 0.0, rentPerYear = r.d("rent_per_year") ?: 0.0,
-                    reductionPerYear = r.d("reduction_per_year") ?: 0.0, note = r.s("note"))
+                    reductionPerYear = r.d("reduction_per_year") ?: 0.0, note = r.s("note"),
+                    // De vingerafdruk van het sjabloon is lokaal (niet op de server): bewaren.
+                    templateFingerprint = previous?.templateFingerprint)
             }
             return d.copy(suppliers = map.values.toList())
         }

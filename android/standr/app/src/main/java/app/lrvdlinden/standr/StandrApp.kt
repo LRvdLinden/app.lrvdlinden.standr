@@ -17,7 +17,11 @@ class StandrApp : Application() {
     override fun onCreate() {
         super.onCreate()
         app.lrvdlinden.standr.data.Account.init(this)
+        // Tarievencatalogus: eerst de cache (zonder netwerk), zodat de Store er meteen mee rekent.
+        app.lrvdlinden.standr.data.RemoteCatalog.init(this)
         store = Store(this)
+        store.applyTemplateUpdates()
+        app.lrvdlinden.standr.data.RemoteCatalog.refreshInBackground()
         Reminder.createChannel(this)
         Reminder.schedule(this)
         app.lrvdlinden.standr.data.HomeWizardSync.schedule(this)

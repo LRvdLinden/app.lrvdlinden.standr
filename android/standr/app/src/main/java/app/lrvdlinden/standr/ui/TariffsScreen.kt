@@ -43,6 +43,7 @@ import app.lrvdlinden.standr.data.Tariffs
 import app.lrvdlinden.standr.data.Utility
 import app.lrvdlinden.standr.data.toLocalDate
 import java.time.format.DateTimeFormatter
+import kotlinx.coroutines.launch
 
 @Composable
 fun TariffsScreen() {
@@ -137,6 +138,35 @@ fun TariffsScreen() {
         }
         item {
             Card(onClick = { addOneOff = true }) { Text("+ Eenmalige kost toevoegen", fontWeight = FontWeight.SemiBold, color = S.c.accent) }
+        }
+        item {
+            val updatedAt by app.lrvdlinden.standr.data.RemoteCatalog.updatedAt.collectAsStateWithLifecycle()
+            val refreshing by app.lrvdlinden.standr.data.RemoteCatalog.refreshing.collectAsStateWithLifecycle()
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            var message by remember { mutableStateOf<String?>(null) }
+            Card {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            updatedAt?.let {
+                                "Tarieven bijgewerkt op " + java.time.Instant.ofEpochMilli(it).atZone(app.lrvdlinden.standr.data.ZONE)
+                                    .format(DateTimeFormatter.ofPattern("d MMMM yyyy, HH:mm", java.util.Locale("nl", "NL")))
+                            } ?: "Ingebouwde tarieven van deze versie",
+                            fontWeight = FontWeight.SemiBold, color = S.c.text, fontSize = 14.sp,
+                        )
+                        Text(
+                            message ?: "Standr haalt nieuwe tarieven van de server. Wat je zelf hebt aangepast, blijft altijd staan.",
+                            fontSize = 12.sp, color = S.c.muted,
+                        )
+                    }
+                    TextButton(enabled = !refreshing, onClick = {
+                        scope.launch {
+                            val ok = app.lrvdlinden.standr.data.RemoteCatalog.refreshAndApply(force = true)
+                            message = if (ok) "De tarieven zijn bijgewerkt." else "Geen nieuwe tarieven opgehaald (offline of de server is niet bereikbaar)."
+                        }
+                    }) { Text(if (refreshing) "Bezig…" else "Vernieuwen") }
+                }
+            }
         }
         item {
             Text(
