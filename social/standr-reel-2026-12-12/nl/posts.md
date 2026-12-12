@@ -7,6 +7,9 @@ Bestanden:
 - `reel-1080x1080.mp4`: 1080×1080, 30 fps, H.264, 19 s, stille audiotrack (kies zelf muziek in Instagram)
 - `reel-600x600.gif`: dezelfde animatie als GIF, 600×600, 15 fps, loopt eindeloos
 - `reel-cover-1080x1080.png`: omslag (eindkaart)
+- `reel-1080x1920.mp4`: gewone Instagram-reel 1080×1920 (9:16), zelfde verloop, inhoud binnen de veilige zone (250 px boven en onder vrij)
+- `reel-540x960.gif`: de 9:16-versie als GIF, 540×960, 15 fps
+- `reel-cover-1080x1920.png`: omslag 9:16
 
 ## Verloop
 1. 0–3 s: Standr-logo, "Weet wat je huis elke maand kost"
