@@ -49,6 +49,19 @@ object Tariffs {
         note = "ACM-maximum 2027, controleer bij je leverancier. De afleverset verschilt per situatie (0 als de set van jou is).",
     )
 
+    /**
+     * Water 2027: alleen Vitens heeft de tarieven al bekendgemaakt (€ 1,38 per m³, vastrecht € 58,53, incl. 9% btw).
+     * De belasting op leidingwater 2027 is nog niet definitief: voorstel € 0,551 per m³ excl. btw (≈ € 0,601 incl. btw).
+     */
+    const val TAP_WATER_TAX_2027 = 0.601
+    private val waterSuppliers2027 = listOf(
+        Supplier(
+            id = "tpl-water-Vitens-2027", name = "Vitens", utility = Utility.WATER, year = 2027, unitPrice = 1.38,
+            extraTaxPerUnit = TAP_WATER_TAX_2027, fixedPerYear = 58.53,
+            note = "Tarieven 2027 van Vitens. De belasting op leidingwater 2027 is nog een verwachting (€ 0,551 excl. btw).",
+        ),
+    )
+
     /** Leveranciers met een Tibber-koppeling. */
     val tibberSuppliers = setOf("Tibber")
 
@@ -109,6 +122,7 @@ object Tariffs {
     fun template(name: String, u: Utility, year: Int): Supplier? = when {
         year == YEAR -> template(name, u)
         u == Utility.WARMTE && year == 2027 -> heatSuppliers2027.firstOrNull { it.name.equals(name, ignoreCase = true) }
+        u == Utility.WATER && year == 2027 -> waterSuppliers2027.firstOrNull { it.name.equals(name, ignoreCase = true) }
         else -> null
     }
 }
