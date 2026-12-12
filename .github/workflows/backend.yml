@@ -104,7 +104,9 @@ jobs:
                           "rate_limit_email_sent": 30})
               print("::notice::Mails gaan via je eigen SMTP-server als " + os.environ["S_FROM"])
           else:
-              print("::warning::Geen STANDR_SMTP_*-secrets: Supabase mailt alleen naar leden van het project-team. "
+              # Zonder eigen SMTP staat Supabase (gratis plan) geen eigen mailteksten toe: die volgen zodra de SMTP-secrets er zijn.
+              cfg = {k: v for k, v in cfg.items() if not k.startswith(("mailer_templates_", "mailer_subjects_"))}
+              print("::warning::Geen STANDR_SMTP_*-secrets: Supabase mailt alleen naar leden van het project-team, en de mails in Standr-stijl kunnen pas met eigen SMTP. "
                     "Zet STANDR_SMTP_HOST, STANDR_SMTP_PORT, STANDR_SMTP_USER, STANDR_SMTP_PASSWORD en STANDR_SMTP_FROM "
                     "in de repo-secrets en draai deze workflow opnieuw.")
           try:
@@ -112,7 +114,8 @@ jobs:
           except urllib.error.HTTPError as e:
               print("::error::Auth-instellingen mislukt: HTTP", e.code, e.read()[:400].decode(errors="replace"))
               raise SystemExit(1)
-          print("::notice::Mails in Standr-stijl, honeypot-hook en Auth-instellingen staan (links naar standr.lrvdlinden.app/account/bevestigen/).")
+          styled = any(k.startswith("mailer_templates_") for k in cfg)
+          print("::notice::Honeypot-hook en Auth-instellingen staan" + (", mails in Standr-stijl ook (links naar standr.lrvdlinden.app/account/bevestigen/)." if styled else "; de mails in Standr-stijl volgen na de SMTP-secrets."))
           PY
 
       - name: Publieke configuratie (project-URL en anon key)
