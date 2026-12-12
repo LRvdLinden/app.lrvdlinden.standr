@@ -203,6 +203,7 @@ object Settlement {
         var coveredDays = 0.0
         for (g in group) {
             val daily = UsageEngine.daily(data.readings(g))
+            val actualCosts = UsageEngine.dailyCost(data.readings(g))
             val first = daily.keys.minOrNull()
             val last = daily.keys.maxOrNull()
             val average = UsageEngine.averagePerDay(daily, 30, today)
@@ -224,7 +225,8 @@ object Settlement {
                     daily[day.minusYears(1)] != null -> daily[day.minusYears(1)]!!
                     else -> average
                 }
-                val cost = usage * price(day.year)
+                // Echte kosten van de leverancier (Tibber) als die er zijn, anders verbruik × prijs.
+                val cost = (if (measured) actualCosts[day] else null) ?: (usage * price(day.year))
                 if (day.isBefore(today)) soFar += cost else rest += cost
                 monthCost[monthIndex(day)] += cost
                 if (measured) monthMeasured[monthIndex(day)] = true
@@ -273,4 +275,73 @@ object Settlement {
                 monthsData, confidence, monthRows, paidSoFar, assumed)
         )
     }
+}
+
+
+/** Eén maand bij een contract dat elke maand het werkelijke verbruik afrekent (zoals Tibber). Gelijk aan iOS. */
+data class MonthlyBill(
+    val month: YearMonth,
+    val usage: Double,
+    /** Kosten van het verbruik: het echte bedrag van de leverancier waar dat er is, anders berekend. */
+    val usageCost: Double,
+    /** Vaste kosten, netbeheer en vermindering energiebelasting uit het tarief (lopende maand: tot nu toe). */
+    val fixed: Double,
+    val oneOff: Double,
+    val dataDays: Int,
+    val actualDays: Int,
+    val isCurrent: Boolean,
+) {
+    val total get() = usageCost + fixed + oneOff
+    /** Alle dagen met verbruik hebben het echte bedrag van de leverancier. */
+    val isActual get() = dataDays > 0 && actualDays == dataDays
+    val averagePrice: Double? get() = if (usage > 0) usageCost / usage else null
+    val source: String get() = when {
+        isActual -> "echt"
+        actualDays > 0 -> "$actualDays van $dataDays dagen echt"
+        else -> "berekend"
+    }
+
+    companion object {
+        const val FOOTER_ACTUAL = "‘Echt’ is het bedrag dat Tibber per dag rekent voor je stroom, inclusief energiebelasting, inkoopvergoeding en btw. Vaste leveringskosten, netbeheerkosten en de vermindering energiebelasting komen uit je tarief en zijn een indicatie."
+        const val FOOTER_CALCULATED = "Berekend met je verbruik en tarief. Alle bedragen zijn een indicatie."
+    }
+}
+
+/** Maandafrekeningen vanaf de eerste meting (hoogstens [maxMonths] terug), nieuwste eerst. */
+fun Settlement.monthlyBills(u: Utility, data: AppData, market: Double?, maxMonths: Int = 36,
+                            now: ZonedDateTime = ZonedDateTime.now(ZONE)): List<MonthlyBill> {
+    val readings = data.readings(u)
+    val daily = UsageEngine.daily(readings)
+    val costs = UsageEngine.dailyCost(readings)
+    val firstDay = (daily.keys + costs.keys).minOrNull() ?: return emptyList()
+    val today = now.toLocalDate()
+    val current = YearMonth.from(today)
+    var m = YearMonth.from(firstDay)
+    val limit = current.minusMonths((maxMonths - 1).toLong())
+    if (m.isBefore(limit)) m = limit
+    val bills = mutableListOf<MonthlyBill>()
+    while (!m.isAfter(current)) {
+        val from = m.atDay(1)
+        val until = m.plusMonths(1).atDay(1)
+        val isCurrent = m == current
+        val elapsed = if (isCurrent) {
+            val total = java.time.Duration.between(from.atStartOfDay(ZONE), until.atStartOfDay(ZONE)).seconds.toDouble()
+            (java.time.Duration.between(from.atStartOfDay(ZONE), now).seconds / total).coerceIn(0.0, 1.0)
+        } else 1.0
+        val days = daily.keys.filter { !it.isBefore(from) && it.isBefore(until) }
+        val fromMs = from.startMillis()
+        val untilMs = until.startMillis()
+        bills += MonthlyBill(
+            month = m,
+            usage = UsageEngine.sum(daily, from, until),
+            usageCost = Costs.usageCost(data, u, from, until, if (isCurrent) market else null, daily, costs),
+            fixed = Costs.fixedNet(data.supplierFor(u, m.year)) * elapsed,
+            oneOff = data.oneOffs.filter { it.utility == u && it.date in fromMs until untilMs }.sumOf { it.amount },
+            dataDays = days.size,
+            actualDays = days.count { costs[it] != null },
+            isCurrent = isCurrent,
+        )
+        m = m.plusMonths(1)
+    }
+    return bills.reversed()
 }

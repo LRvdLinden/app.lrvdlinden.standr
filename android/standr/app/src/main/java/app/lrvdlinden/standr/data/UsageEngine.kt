@@ -36,6 +36,17 @@ object UsageEngine {
         return result
     }
 
+    /** Echte kosten per dag (alleen uit metingen met een bedrag van de leverancier, zoals Tibber). */
+    fun dailyCost(readings: List<Reading>): Map<LocalDate, Double> {
+        val result = HashMap<LocalDate, Double>()
+        for (r in readings) {
+            if (r.kind == ReadingKind.STAND) continue
+            val c = r.cost ?: continue
+            spread(c, r.periodStart ?: (r.date - 86_400_000L), r.date, result)
+        }
+        return result
+    }
+
     fun spread(amount: Double, start: Long, end: Long, into: MutableMap<LocalDate, Double>) {
         val total = (end - start).toDouble()
         if (total <= 0) {
@@ -95,6 +106,28 @@ object UsageEngine {
 
 /** Kosten van een voorziening over een periode. */
 object Costs {
+    /** Vaste kosten per maand na aftrek van de vermindering energiebelasting. */
+    fun fixedNet(supplier: Supplier?): Double = supplier?.let { it.fixedPerMonth - it.reductionPerYear / 12 } ?: 0.0
+
+    /**
+     * Kosten van het verbruik van [from] t/m [untilExclusive] (zonder vaste kosten), dag voor dag: het echte bedrag van de
+     * leverancier (Tibber) als dat er is, anders verbruik × prijs.
+     */
+    fun usageCost(data: AppData, u: Utility, from: LocalDate, untilExclusive: LocalDate, market: Double? = null,
+                  daily: Map<LocalDate, Double> = UsageEngine.daily(data.readings(u)),
+                  costs: Map<LocalDate, Double> = UsageEngine.dailyCost(data.readings(u))): Double {
+        val prices = HashMap<Int, Double>()
+        fun price(y: Int) = prices.getOrPut(y) { data.supplierFor(u, y)?.effectiveUnitPrice(market) ?: 0.0 }
+        var total = 0.0
+        for ((d, v) in daily) if (!d.isBefore(from) && d.isBefore(untilExclusive)) total += costs[d] ?: (v * price(d.year))
+        for ((d, c) in costs) if (!d.isBefore(from) && d.isBefore(untilExclusive) && daily[d] == null) total += c
+        return total
+    }
+
+    /** Heeft de periode echte kosten van de leverancier? */
+    fun hasActual(costs: Map<LocalDate, Double>, from: LocalDate, untilExclusive: LocalDate): Boolean =
+        costs.keys.any { !it.isBefore(from) && it.isBefore(untilExclusive) }
+
     /** Kosten van een maand: verbruik × prijs + vaste kosten − vermindering. */
     fun month(usage: Double, supplier: Supplier?, market: Double? = null): Double {
         if (supplier == null) return 0.0

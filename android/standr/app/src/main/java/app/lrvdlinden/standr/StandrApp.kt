@@ -47,23 +47,43 @@ class LiveData {
 
     fun averageMarket(): Double? = _prices.value.takeIf { it.isNotEmpty() }?.map { it.price }?.average()
 
+    /**
+     * Haalt Tibber op en zet het dagverbruik met de echte kosten in de gegevens. De eerste keer (of met
+     * [fullHistory]) ook alle oudere dagen. Gooit een fout als Tibber niet lukt.
+     */
+    suspend fun syncTibber(token: String, fullHistory: Boolean? = null): Tibber.Result {
+        val store = StandrApp.store
+        val want = fullHistory ?: !store.tibberHistoryComplete
+        val r = Tibber.fetch(token, want)
+        if (want) store.tibberHistoryComplete = true
+        if (r.prices.isNotEmpty()) _prices.value = r.prices
+        _hourly.value = r.hourly
+        if (store.data.value.setup(Utility.STROOM).mode == InputMode.AUTOMATISCH) {
+            val items = r.daily.map {
+                Reading(utility = Utility.STROOM, kind = ReadingKind.AUTOMATISCH, date = it.to.toEpochMilli(),
+                    periodStart = it.from.toEpochMilli(), value = it.kwh, note = "Tibber", cost = it.cost)
+            }.toMutableList()
+            // Vandaag tot nu toe uit het uurverbruik (Tibber levert de dag pas morgen).
+            val todayStart = java.time.LocalDate.now(app.lrvdlinden.standr.data.ZONE).atStartOfDay(app.lrvdlinden.standr.data.ZONE).toInstant()
+            val today = r.hourly.filter { !it.from.isBefore(todayStart) }
+            if (today.isNotEmpty() && r.daily.none { !it.from.isBefore(todayStart) }) {
+                val cost = if (today.all { it.cost != null }) today.sumOf { it.cost ?: 0.0 } else null
+                items += Reading(utility = Utility.STROOM, kind = ReadingKind.AUTOMATISCH, date = today.maxOf { it.to }.toEpochMilli(),
+                    periodStart = todayStart.toEpochMilli(), value = today.sumOf { it.kwh }, note = "Tibber", cost = cost)
+            }
+            store.replaceAutomatic(Utility.STROOM, items)
+        }
+        _status.value = "Bijgewerkt via Tibber (${r.homeName})"
+        return r
+    }
+
     suspend fun refresh() {
         val store = StandrApp.store
         val token = store.tibberToken
         val data = store.data.value
-        val tibberActive = token != null && data.activeUtilities.any { data.setup(it).mode == InputMode.AUTOMATISCH }
         if (token != null) {
             try {
-                val r = Tibber.fetch(token)
-                if (r.prices.isNotEmpty()) _prices.value = r.prices
-                _hourly.value = r.hourly
-                if (tibberActive && data.setup(Utility.STROOM).mode == InputMode.AUTOMATISCH) {
-                    store.replaceAutomatic(Utility.STROOM, r.daily.map {
-                        Reading(utility = Utility.STROOM, kind = ReadingKind.AUTOMATISCH, date = it.to.toEpochMilli(),
-                            periodStart = it.from.toEpochMilli(), value = it.kwh)
-                    })
-                }
-                _status.value = "Bijgewerkt via Tibber (${r.homeName})"
+                syncTibber(token)
             } catch (e: Exception) {
                 _status.value = e.message ?: "Tibber is niet bereikbaar"
             }

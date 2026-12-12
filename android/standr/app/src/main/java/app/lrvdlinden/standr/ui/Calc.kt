@@ -36,13 +36,21 @@ object Calc {
         val fraction = today.dayOfMonth.toDouble() / ym.lengthOfMonth()
         val prev = ym.minusMonths(1)
         val prevUsage = UsageEngine.sum(daily, prev.atDay(1), ym.atDay(1))
+        val costs = UsageEngine.dailyCost(data.readings(u))
+        val fixed = Costs.fixedNet(supplier)
+        val price = supplier?.effectiveUnitPrice(market) ?: 0.0
+        // Echte kosten van de leverancier (Tibber) voor de dagen die er al zijn; de rest van de maand geschat.
+        val usageSoFarCost = if (Costs.hasActual(costs, ym.atDay(1), today.plusDays(1)))
+            Costs.usageCost(data, u, ym.atDay(1), today.plusDays(1), market, daily, costs) else status.soFar * price
+        val prevHasData = prevUsage > 0 || Costs.hasActual(costs, prev.atDay(1), ym.atDay(1))
         return UtilityMonth(
             utility = u,
             usageSoFar = status.soFar,
             usageForecast = status.forecast,
-            costSoFar = Costs.partial(status.soFar, supplier, fraction, market),
-            costForecast = Costs.month(status.forecast, supplier, market),
-            costPrevious = if (prevUsage > 0) Costs.month(prevUsage, data.supplierFor(u, prev.year), market) else 0.0,
+            costSoFar = if (supplier == null) 0.0 else usageSoFarCost + fixed * fraction,
+            costForecast = if (supplier == null) 0.0 else usageSoFarCost + kotlin.math.max(status.forecast - status.soFar, 0.0) * price + fixed,
+            costPrevious = if (prevHasData) Costs.usageCost(data, u, prev.atDay(1), ym.atDay(1), market, daily, costs) +
+                Costs.fixedNet(data.supplierFor(u, prev.year)) else 0.0,
             hasData = status.hasData,
         )
     }
@@ -145,6 +153,7 @@ object InsightsData {
             is Metric.Usage -> if (metric.utility == Utility.STROOM) hourly.firstOrNull { it.from == start }?.kwh else null
             is Metric.Kosten -> {
                 val h = hourly.firstOrNull { it.from == start } ?: return null
+                h.cost?.let { return it }
                 val s = data.supplier(Utility.STROOM)
                 val p = prices.firstOrNull { !it.start.isBefore(start) && it.start.isBefore(end) }?.price ?: market
                 h.kwh * (s?.effectiveUnitPrice(p) ?: 0.0)
@@ -160,7 +169,8 @@ object InsightsData {
             val parts = data.activeUtilities.mapNotNull { u ->
                 val usage = UsageEngine.daily(data.readings(u))[day] ?: return@mapNotNull null
                 val s = data.supplierFor(u, day.year) ?: return@mapNotNull null
-                usage * s.effectiveUnitPrice(market) + (s.fixedPerMonth - s.reductionPerYear / 12) / len
+                val usageCost = UsageEngine.dailyCost(data.readings(u))[day] ?: (usage * s.effectiveUnitPrice(market))
+                usageCost + Costs.fixedNet(s) / len
             }
             if (parts.isEmpty()) null else parts.sum()
         }
@@ -178,7 +188,8 @@ object InsightsData {
                 val daily = UsageEngine.daily(data.readings(u))
                 val keys = daily.keys.filter { YearMonth.from(it) == m }
                 if (keys.isEmpty()) return@mapNotNull null
-                Costs.month(keys.sumOf { daily[it] ?: 0.0 }, data.supplierFor(u, m.year), market)
+                val supplier = data.supplierFor(u, m.year) ?: return@mapNotNull null
+                Costs.usageCost(data, u, m.atDay(1), m.plusMonths(1).atDay(1), market, daily) + Costs.fixedNet(supplier)
             }
             val oneOff = data.oneOffs.filter { YearMonth.from(it.date.toLocalDate()) == m }.sumOf { it.amount }
             if (parts.isEmpty() && oneOff == 0.0) null else parts.sum() + oneOff

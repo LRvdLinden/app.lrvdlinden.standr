@@ -60,6 +60,7 @@ import app.lrvdlinden.standr.data.InputMode
 import app.lrvdlinden.standr.data.NL
 import app.lrvdlinden.standr.data.Utility
 import app.lrvdlinden.standr.data.ZONE
+import app.lrvdlinden.standr.data.monthlyBills
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -209,7 +210,9 @@ fun OverviewScreen(onOpen: (Utility) -> Unit, onEnter: () -> Unit) {
                                 Text("prognose ${Format.euro(m.costForecast)}", fontSize = 11.sp, color = S.c.muted)
                             }
                         }
-                        SettlementLine(app.lrvdlinden.standr.data.Settlement.status(m.utility, data, market)) { onOpen(m.utility) }
+                        SettlementLine(app.lrvdlinden.standr.data.Settlement.status(m.utility, data, market),
+                            lastMonth = app.lrvdlinden.standr.data.Settlement.monthlyBills(m.utility, data, market, maxMonths = 2)
+                                .firstOrNull { !it.isCurrent }) { onOpen(m.utility) }
                     }
                 }
             }
@@ -333,8 +336,10 @@ fun DetailScreen(u: Utility, onBack: () -> Unit, onEnter: () -> Unit) {
         when (settlement) {
             is app.lrvdlinden.standr.data.SettlementStatus.Ready -> item { SettlementDetail(settlement.result) }
             app.lrvdlinden.standr.data.SettlementStatus.Incomplete -> item { FillAdvancePrompt() }
-            app.lrvdlinden.standr.data.SettlementStatus.NoSettlement -> item {
-                Text(app.lrvdlinden.standr.data.BillingMode.WERKELIJK.explanation, fontSize = 13.sp, color = S.c.muted)
+            app.lrvdlinden.standr.data.SettlementStatus.NoSettlement -> {
+                val bills = app.lrvdlinden.standr.data.Settlement.monthlyBills(u, data, market)
+                if (bills.isNotEmpty()) item { MonthlyBills(u, bills) }
+                item { Text(app.lrvdlinden.standr.data.BillingMode.WERKELIJK.explanation, fontSize = 13.sp, color = S.c.muted) }
             }
             app.lrvdlinden.standr.data.SettlementStatus.CombinedWithElectricity -> item {
                 Text("Gas telt mee in de indicatie van stroom (één voorschot).", fontSize = 13.sp, color = S.c.muted)

@@ -157,7 +157,7 @@ fun TibberCard() {
     val scope = rememberCoroutineScope()
     Card {
         Text("Tibber-koppeling", fontWeight = FontWeight.SemiBold, color = S.c.text)
-        Text("Maak een persoonlijke token op developer.tibber.com. De token blijft versleuteld op dit toestel.", fontSize = 12.sp, color = S.c.muted)
+        Text("Maak een persoonlijke token op developer.tibber.com. De token blijft versleuteld op dit toestel. Standr haalt al je verbruik en de echte kosten per dag op sinds het begin van je Tibber-contract.", fontSize = 12.sp, color = S.c.muted)
         OutlinedTextField(
             token, { token = it }, label = { Text("Persoonlijke token") }, singleLine = true,
             visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -166,18 +166,27 @@ fun TibberCard() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = {
                 scope.launch {
-                    status = "Controleren…"
+                    status = "Bezig met ophalen van je verbruik en kosten…"
                     status = try {
-                        val r = Tibber.fetch(token.trim())
+                        val r = StandrApp.live.syncTibber(token.trim())
                         store.tibberToken = token.trim()
-                        StandrApp.live.refresh()
-                        "Gekoppeld met ${r.homeName}"
+                        Tibber.summary(r)
                     } catch (e: Exception) { e.message ?: "Koppelen lukte niet" }
                 }
             }, enabled = token.isNotBlank()) { Text("Koppelen") }
             if (store.tibberToken != null) {
                 TextButton(onClick = { store.tibberToken = null; token = ""; status = "Ontkoppeld" }) { Text("Ontkoppelen") }
             }
+        }
+        if (store.tibberToken != null) {
+            TextButton(onClick = {
+                scope.launch {
+                    status = "Bezig met ophalen van al je verbruik en kosten…"
+                    status = try {
+                        Tibber.summary(StandrApp.live.syncTibber(token.trim().ifBlank { store.tibberToken ?: "" }, fullHistory = true))
+                    } catch (e: Exception) { e.message ?: "Ophalen lukte niet" }
+                }
+            }) { Text("Alle historie en kosten opnieuw ophalen") }
         }
         status?.let { Text(it, fontSize = 13.sp, color = S.c.muted) }
     }

@@ -13,6 +13,12 @@ import java.io.File
 /** Bewaart alle gegevens als één JSON-bestand op het toestel (niets op een server). */
 class Store(context: Context) {
     private val file = File(context.filesDir, "standr.json")
+    private val prefs: SharedPreferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    /** Is de hele Tibber-historie al een keer opgehaald? */
+    var tibberHistoryComplete: Boolean
+        get() = prefs.getBoolean("tibber.historyComplete", false)
+        set(value) { prefs.edit().putBoolean("tibber.historyComplete", value).apply() }
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val _data = MutableStateFlow(load())
     val data: StateFlow<AppData> = _data
@@ -103,9 +109,13 @@ class Store(context: Context) {
     fun addReading(r: Reading) = update { it.copy(readings = it.readings + r) }
     fun deleteReading(id: String) = update { d -> d.copy(readings = d.readings.filter { it.id != id }) }
 
-    /** Automatische metingen (Tibber) vervangen: één per dag, eigen invoer blijft staan. */
+    /**
+     * Automatische metingen (Tibber) bijwerken: één per dag. Dagen die in [items] zitten worden vervangen,
+     * oudere opgehaalde dagen en eigen invoer blijven staan.
+     */
     fun replaceAutomatic(u: Utility, items: List<Reading>) = update { d ->
-        val keep = d.readings.filter { !(it.utility == u && it.kind == ReadingKind.AUTOMATISCH) }
+        val days = items.map { (it.periodStart ?: it.date).toLocalDate() }.toSet()
+        val keep = d.readings.filter { !(it.utility == u && it.kind == ReadingKind.AUTOMATISCH && (it.periodStart ?: it.date).toLocalDate() in days) }
         d.copy(readings = keep + items)
     }
 

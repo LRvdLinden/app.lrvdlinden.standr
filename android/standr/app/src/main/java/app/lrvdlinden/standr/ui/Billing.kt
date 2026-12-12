@@ -38,6 +38,7 @@ import app.lrvdlinden.standr.data.BillingMode
 import app.lrvdlinden.standr.data.BillingSettings
 import app.lrvdlinden.standr.data.Format
 import app.lrvdlinden.standr.data.NL
+import app.lrvdlinden.standr.data.MonthlyBill
 import app.lrvdlinden.standr.data.SettlementMonth
 import app.lrvdlinden.standr.data.SettlementResult
 import app.lrvdlinden.standr.data.SettlementStatus
@@ -110,14 +111,18 @@ fun BillingEditor(u: Utility) {
 
 /** Eén regel voor op de overzichtskaart. */
 @Composable
-fun SettlementLine(status: SettlementStatus, onFill: () -> Unit) {
+fun SettlementLine(status: SettlementStatus, lastMonth: MonthlyBill? = null, onFill: () -> Unit) {
     when (status) {
         is SettlementStatus.Ready -> {
             val r = status.result
             Text(r.soFarShort, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 color = if (kotlin.math.abs(r.balanceSoFar) < 5) S.c.muted else if (r.isAheadSoFar) RefundGreen else PayOrange)
         }
-        SettlementStatus.NoSettlement -> Text("Je betaalt elke maand je werkelijke verbruik", fontSize = 12.sp, color = S.c.muted)
+        SettlementStatus.NoSettlement -> Text(
+            if (lastMonth != null && lastMonth.dataDays > 0)
+                monthTitle(lastMonth) + ": " + Format.euro(lastMonth.total) + if (lastMonth.isActual) " (echt)" else ""
+            else "Je betaalt elke maand je werkelijke verbruik",
+            fontSize = 12.sp, color = S.c.muted)
         SettlementStatus.CombinedWithElectricity -> Text("Jaarafrekening samen met stroom", fontSize = 12.sp, color = S.c.muted)
         SettlementStatus.Incomplete -> Text("Vul je voorschot per maand in", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
             color = S.c.accent, modifier = Modifier.clickable(onClick = onFill))
@@ -211,5 +216,50 @@ private fun MonthRow(m: SettlementMonth, fmt: DateTimeFormatter) {
             Text("Kosten ${Format.euro(m.cost)}", fontSize = 12.sp, color = S.c.muted, modifier = Modifier.weight(1f))
             Text("Voorschot ${Format.euro(m.advance)}", fontSize = 12.sp, color = S.c.muted)
         }
+    }
+}
+
+
+private fun monthTitle(b: MonthlyBill, withYear: Boolean = false): String =
+    b.month.format(DateTimeFormatter.ofPattern(if (withYear) "MMMM yyyy" else "MMMM", NL)).replaceFirstChar { it.titlecase(NL) }
+
+/** Maandafrekeningen: per maand het echte verbruik en de kosten, bij een contract zonder jaarafrekening. */
+@Composable
+fun MonthlyBills(u: Utility, bills: List<MonthlyBill>) {
+    var showAll by remember(u) { mutableStateOf(false) }
+    val hasActual = bills.any { it.actualDays > 0 }
+    Card {
+        Text("Maandafrekeningen", fontWeight = FontWeight.SemiBold, color = S.c.text)
+        Text("Per maand je echte verbruik en kosten", fontSize = 12.sp, color = S.c.muted)
+        (if (showAll) bills else bills.take(6)).forEach { b ->
+            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(monthTitle(b, true), fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = S.c.text)
+                    if (b.isCurrent) {
+                        Spacer(Modifier.width(8.dp))
+                        Text("tot nu toe", fontSize = 11.sp, color = S.c.muted)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(Format.euro(b.total), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = S.c.text)
+                }
+                Text(Format.usage(b.usage, u) + (b.averagePrice?.let { " · gem. ${Format.price(it)} per ${u.unit}" } ?: ""),
+                    fontSize = 13.sp, color = S.c.muted)
+                Row {
+                    Text("Verbruik ${Format.euro(b.usageCost)}", fontSize = 12.sp, color = S.c.text, modifier = Modifier.weight(1f))
+                    Text(b.source, fontSize = 12.sp, fontWeight = if (b.isActual) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (b.isActual) RefundGreen else S.c.muted)
+                }
+                Row {
+                    Text("Vaste kosten ${Format.euro(b.fixed)}", fontSize = 12.sp, color = S.c.text, modifier = Modifier.weight(1f))
+                    Text("uit je tarief", fontSize = 12.sp, color = S.c.muted)
+                }
+                if (b.oneOff != 0.0) Text("Eenmalig ${Format.euro(b.oneOff)}", fontSize = 12.sp, color = S.c.text)
+            }
+        }
+        if (bills.size > 6) {
+            Text(if (showAll) "Minder tonen" else "Alle ${bills.size} maanden tonen", color = S.c.accent, fontWeight = FontWeight.SemiBold,
+                fontSize = 14.sp, modifier = Modifier.clickable { showAll = !showAll }.padding(vertical = 6.dp))
+        }
+        Text(if (hasActual) MonthlyBill.FOOTER_ACTUAL else MonthlyBill.FOOTER_CALCULATED, fontSize = 12.sp, color = S.c.muted)
     }
 }

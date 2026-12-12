@@ -42,6 +42,8 @@ data class Reading(
     /** Bij een meterwissel: deze stand is de beginstand van een nieuwe meter. */
     val isNewMeter: Boolean = false,
     val note: String = "",
+    /** Echte kosten van deze periode volgens de leverancier (Tibber: energie incl. energiebelasting en btw). Leeg = berekenen. */
+    val cost: Double? = null,
 )
 
 /** Een leverancier met zijn tarieven voor één jaar (alle bedragen incl. btw). */

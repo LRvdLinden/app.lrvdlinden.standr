@@ -111,22 +111,60 @@ object Tibber {
     data class Usage(val from: Instant, val to: Instant, val kwh: Double, val cost: Double?)
     data class Result(val homeName: String, val prices: List<PricePoint>, val daily: List<Usage>, val hourly: List<Usage>)
 
+    /** Tibber geeft hoogstens 31 dagen per vraag; oudere dagen komen in pagina's via `before`. */
+    private const val MAX_HISTORY_PAGES = 48
+
     private const val QUERY = """
     { viewer { homes { appNickname address { address1 }
         currentSubscription { priceInfo { today { total energy startsAt } tomorrow { total energy startsAt } } }
-        daily: consumption(resolution: DAILY, last: 400) { nodes { from to consumption cost } }
+        daily: consumption(resolution: DAILY, last: 31) { pageInfo { startCursor hasPreviousPage } nodes { from to consumption cost } }
         hourly: consumption(resolution: HOURLY, last: 72) { nodes { from to consumption cost } }
     } } }
     """
 
-    suspend fun fetch(token: String): Result {
-        val body = buildJsonObject { put("query", QUERY) }.toString()
+    private suspend fun post(query: String, token: String): JsonElement {
+        val body = buildJsonObject { put("query", query) }.toString()
         val text = http("https://api.tibber.com/v1-beta/gql", "POST", body, mapOf("Authorization" to "Bearer $token"))
         val root = json.parseToJsonElement(text)
         root.obj("errors")?.let { errs ->
             val msg = (errs as? JsonArray)?.firstOrNull().str("message") ?: "onbekende fout"
             throw ApiException("Tibber: $msg")
         }
+        return root
+    }
+
+    private fun usages(c: JsonElement?): List<Usage> = (c.obj("nodes") as? JsonArray)?.mapNotNull { n ->
+        val kwh = n.dbl("consumption") ?: return@mapNotNull null
+        val from = n.str("from") ?: return@mapNotNull null
+        val to = n.str("to") ?: return@mapNotNull null
+        Usage(OffsetDateTime.parse(from).toInstant(), OffsetDateTime.parse(to).toInstant(), kwh, n.dbl("cost"))
+    } ?: emptyList()
+
+    private fun hasPrevious(c: JsonElement?): Boolean =
+        (c.obj("pageInfo").obj("hasPreviousPage") as? JsonPrimitive)?.content == "true"
+
+    /** Oudere dagen, pagina voor pagina terug tot het begin van het contract. */
+    private suspend fun dailyHistory(token: String, before: String): List<Usage> {
+        var cursor = before
+        val pages = mutableListOf<List<Usage>>()
+        for (i in 0 until MAX_HISTORY_PAGES) {
+            val q = "{ viewer { homes { daily: consumption(resolution: DAILY, last: 31, before: \"$cursor\") " +
+                "{ pageInfo { startCursor hasPreviousPage } nodes { from to consumption cost } } } } }"
+            val home = post(q, token).obj("data").obj("viewer").obj("homes")?.jsonArray?.firstOrNull() ?: break
+            val c = home.obj("daily")
+            val page = usages(c)
+            if (page.isEmpty()) return pages.reversed().flatten()
+            pages += page
+            val next = c.obj("pageInfo").str("startCursor")
+            if (!hasPrevious(c) || next == null || next == cursor) return pages.reversed().flatten()
+            cursor = next
+        }
+        return pages.reversed().flatten()
+    }
+
+    /** Haalt prijzen en verbruik op. Met [fullHistory] ook alle oudere dagen (verbruik en echte kosten). */
+    suspend fun fetch(token: String, fullHistory: Boolean = false): Result {
+        val root = post(QUERY, token)
         val home = root.obj("data").obj("viewer").obj("homes")?.jsonArray?.firstOrNull()
             ?: throw ApiException("Geen woning gevonden bij deze Tibber-token.")
         val name = home.str("appNickname") ?: home.obj("address").str("address1") ?: "Tibber"
@@ -138,12 +176,22 @@ object Tibber {
                 PricePoint(OffsetDateTime.parse(start).toInstant(), energy)
             } ?: emptyList()
         }
-        fun usage(key: String): List<Usage> = (home.obj(key).obj("nodes") as? JsonArray)?.mapNotNull { n ->
-            val kwh = n.dbl("consumption") ?: return@mapNotNull null
-            val from = n.str("from") ?: return@mapNotNull null
-            val to = n.str("to") ?: return@mapNotNull null
-            Usage(OffsetDateTime.parse(from).toInstant(), OffsetDateTime.parse(to).toInstant(), kwh, n.dbl("cost"))
-        } ?: emptyList()
-        return Result(name, prices, usage("daily"), usage("hourly"))
+        var daily = usages(home.obj("daily"))
+        val cursor = home.obj("daily").obj("pageInfo").str("startCursor")
+        if (fullHistory && hasPrevious(home.obj("daily")) && cursor != null) {
+            val older = dailyHistory(token, cursor)
+            val known = daily.map { it.from }.toSet()
+            daily = older.filter { it.from !in known } + daily
+        }
+        return Result(name, prices, daily, usages(home.obj("hourly")))
+    }
+
+    /** "Verbonden met X. N dagen verbruik over M maanden, sinds <datum>. Echte kosten voor K dagen." */
+    fun summary(r: Result): String {
+        val first = r.daily.minOfOrNull { it.from } ?: return "Verbonden met ${r.homeName}. Tibber heeft nog geen verbruik."
+        val months = r.daily.map { java.time.YearMonth.from(it.from.atZone(ZONE)) }.toSet().size
+        val since = first.atZone(ZONE).toLocalDate().format(DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.forLanguageTag("nl-NL")))
+        val withCost = r.daily.count { it.cost != null }
+        return "Verbonden met ${r.homeName}. ${r.daily.size} dagen verbruik over $months maanden, sinds $since. Echte kosten voor $withCost dagen."
     }
 }
