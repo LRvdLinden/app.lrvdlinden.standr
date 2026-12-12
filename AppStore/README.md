@@ -2,7 +2,7 @@
 
 **Afbeeldingen alleen in nl-NL**: de app is alleen Nederlands. Teksten staan in nl-NL en en-US (de Engelse beschrijving vermeldt dat de app Nederlands is); App Store Connect toont de nl-NL-screenshots ook op de Engelse pagina.
 
-De screenshots zijn **nagebouwd uit de SwiftUI-code** (HTML + Playwright, neutrale voorbeelddata), niet uit de simulator. Vervang ze desgewenst door simulator-opnames (9:41, volle batterij).
+De iPhone- en iPad-screenshots zijn **nagebouwd uit de SwiftUI-code** (HTML + Playwright, neutrale voorbeelddata) met de echte iOS 26-opmaak van de app: zwevende glazen tabbalk (Overzicht, Insights, Invullen, Tarieven, Instellingen), ronde terugknop, grote titels en inset-grouped lijsten, vergeleken met een echte iPhone-screenshot (12-12-2026). Geen simulator-opnames; vervang ze desgewenst door echte opnames (9:41, volle batterij).
 
 ## Inhoud
 - `screenshots/nl-NL/iphone-6.3/` 1206×2622 (6 stuks)
@@ -13,7 +13,7 @@ De screenshots zijn **nagebouwd uit de SwiftUI-code** (HTML + Playwright, neutra
 - `metadata/privacy/` privacyverklaring NL en EN
 - `metadata/review_information/` notes.txt (Engels, voor App Review), notes-nl.txt (referentie), contact (TODO's)
 - `app-info.md` algemene informatie, App Privacy, toegankelijkheid, aandachtspunten
-- `source/` HTML-bronnen en `build.py` om de screenshots opnieuw te renderen
+- `source/` HTML-bronnen en `build2.py` (iPhone/iPad) en `build.py` (Watch) om de screenshots opnieuw te renderen
 
 Geen header- of zoekresultaat-promobeelden en geen app-previews (niet gevraagd).
 
@@ -21,9 +21,9 @@ Geen header- of zoekresultaat-promobeelden en geen app-previews (niet gevraagd).
 1. Wat kost je huis deze maand? (Overzicht)
 2. Je verbruik in grafieken (Insights)
 3. Meterstand invullen in seconden (Invullen)
-4. Bijbetalen of geld terug? (Jaarafrekening)
-5. Eigen leverancier, eigen tarieven (Tarieven)
-6. Begin met je postcode (welkomstscherm)
+4. Bijbetalen of geld terug? (Stadsverwarming: voorschot en jaarafrekening)
+5. Elke maand vergeleken (Jaarafrekening per maand, met disclaimer)
+6. Tarieven 2026 en 2027 (Tarieven, eigen leverancier, eenmalige kosten)
 
 ## Uploadchecklist
 - [ ] App aanmaken in App Store Connect (bundle ID app.lrvdlinden.standr, SKU app.lrvdlinden.standr), Apple ID invullen
