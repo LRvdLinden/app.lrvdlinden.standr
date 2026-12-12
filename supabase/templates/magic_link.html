@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>Standr · Je inloglink</title></head>
+<body style="margin:0;padding:0;background:#F3F5FA">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F3F5FA">Inloggen bij Standr</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3F5FA" style="background:#F3F5FA"><tr><td align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<tr><td style="padding:0 4px 22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="vertical-align:middle"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="width:40px;vertical-align:middle"><img src="https://standr.lrvdlinden.app/assets/mail-icon.png" width="40" height="40" alt="Standr" style="display:block;width:40px;height:40px;border:0;border-radius:10px;color:#121726;font-size:12px"></td><td style="padding-left:10px;font-size:26px;font-weight:800;letter-spacing:-0.6px;color:#121726;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">standr</td></tr></table></td>
+<td align="right" style="vertical-align:middle;font-size:13px;font-weight:700;color:#6B7385;letter-spacing:.3px">Inloggen</td>
+</tr></table></td></tr>
+<tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:20px;padding:32px 30px 30px;border:1px solid #E6E9F0">
+<div style="height:6px;width:64px;border-radius:3px;background:#3651E8;font-size:0;line-height:0;margin:0 0 22px">&nbsp;</div>
+<h1 style="margin:0 0 12px;font-size:24px;line-height:30px;font-weight:800;color:#121726">Inloggen bij Standr</h1>
+{{ if .Data.first_name }}<p style="margin:0 0 12px;font-size:15px;line-height:23px;font-weight:600;color:#121726">Hoi {{ .Data.first_name }},</p>{{ end }}
+<p style="margin:0;font-size:15px;line-height:23px;color:#2A3142">Tik op de knop om in te loggen bij je Standr-account. De link werkt één keer en is een uur geldig.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0"><tr><td align="center" bgcolor="#3651E8" style="border-radius:12px;background:#3651E8">
+<a href="https://standr.lrvdlinden.app/account/bevestigen/?token_hash={{ .TokenHash }}&amp;type=magiclink" style="display:inline-block;padding:14px 28px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:700;line-height:20px;color:#ffffff;text-decoration:none;border-radius:12px">Inloggen</a></td></tr></table>
+<p style="margin:22px 0 0;font-size:13px;line-height:20px;color:#6B7385">Werkt de knop niet? Kopieer dan deze link in je browser:<br>
+<a href="https://standr.lrvdlinden.app/account/bevestigen/?token_hash={{ .TokenHash }}&amp;type=magiclink" style="color:#3651E8;word-break:break-all">https://standr.lrvdlinden.app/account/bevestigen/?token_hash={{ .TokenHash }}&amp;type=magiclink</a></p>
+<div style="height:1px;background:#E6E9F0;margin:24px 0 18px;font-size:0;line-height:0">&nbsp;</div>
+<p style="margin:0;font-size:13px;line-height:20px;color:#6B7385">Heb jij niet gevraagd om in te loggen? Dan kun je deze mail negeren.</p>
+</td></tr>
+<tr><td style="padding:22px 6px 0;font-size:12px;line-height:18px;color:#6B7385">
+Je krijgt deze mail omdat dit e-mailadres is gebruikt voor een Standr-account. Standr houdt je verbruik en kosten van stroom, gas, water en stadsverwarming bij.<br>
+<a href="https://standr.lrvdlinden.app" style="color:#6B7385">standr.lrvdlinden.app</a> · <a href="https://standr.lrvdlinden.app/privacy/" style="color:#6B7385">Privacy</a> · <a href="https://standr.lrvdlinden.app/support/" style="color:#6B7385">Hulp</a><br>
+© 2026 Standr · PixelForges
+</td></tr>
+</table></td></tr></table>
+</body></html>

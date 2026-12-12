@@ -1,0 +1,155 @@
+name: Backend
+
+# Zet de account-server van Standr op in Supabase (eigen project, alleen voor Standr): databaseschema
+# (supabase/schema.sql), de accountmails in Standr-stijl, de honeypot/anti-bot-hook en de Auth-instellingen.
+# Draait bij elke push die supabase/ verandert, of met de hand. Contract voor apps en website: docs/account-sync.md.
+#
+# Repository-secrets:
+#   SUPABASE_ACCESS_TOKEN   persoonlijk token (supabase.com › Account › Access Tokens)
+#   SUPABASE_PROJECT_REF    de project-ref (de "abcd…" in https://abcd….supabase.co)
+#   SUPABASE_DB_PASSWORD    databasewachtwoord (voor latere migraties met de CLI; dit schema gaat via de Management API)
+# Nodig voor echte gebruikers (zonder deze mailt Supabase alleen naar leden van het project-team):
+#   STANDR_SMTP_HOST, STANDR_SMTP_PORT (standaard 465), STANDR_SMTP_USER, STANDR_SMTP_PASSWORD,
+#   STANDR_SMTP_FROM (bv. noreply@standr.lrvdlinden.app)
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/**", ".github/workflows/backend.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      API: https://api.supabase.com/v1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Controleren
+        id: check
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$REF" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN of SUPABASE_PROJECT_REF ontbreekt."
+            exit 1
+          fi
+          code=$(curl -s -o /tmp/p.json -w '%{http_code}' "$API/projects/$REF" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN")
+          [ "$code" = 200 ] || { echo "::error::Project niet bereikbaar met dit token (HTTP $code)"; exit 1; }
+          python3 - <<'PY'
+          import json
+          p = json.load(open("/tmp/p.json"))
+          print(f"::notice::Project {p.get('name')} · regio {p.get('region')} · status {p.get('status')}")
+          PY
+
+      - name: Databaseschema
+        run: |
+          python3 -c 'import json;print(json.dumps({"query":open("supabase/schema.sql").read()}))' > /tmp/q.json
+          code=$(curl -s -o /tmp/r.txt -w '%{http_code}' -X POST "$API/projects/$REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @/tmp/q.json)
+          head -c 400 /tmp/r.txt; echo
+          [ "$code" -lt 300 ] || { echo "::error::Schema mislukt (HTTP $code)"; exit 1; }
+          echo "::notice::Schema toegepast"
+
+      - name: Accountmails, honeypot-hook en Auth-instellingen
+        env:
+          S_HOST: ${{ secrets.STANDR_SMTP_HOST }}
+          S_PORT: ${{ secrets.STANDR_SMTP_PORT }}
+          S_USER: ${{ secrets.STANDR_SMTP_USER }}
+          S_PASS: ${{ secrets.STANDR_SMTP_PASSWORD }}
+          S_FROM: ${{ secrets.STANDR_SMTP_FROM }}
+        run: |
+          python3 supabase/templates/build.py
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          ref, token = os.environ["REF"], os.environ["SUPABASE_ACCESS_TOKEN"]
+          api = f"https://api.supabase.com/v1/projects/{ref}/config/auth"
+          def call(method, body=None):
+              req = urllib.request.Request(api, method=method, data=json.dumps(body).encode() if body else None,
+                                           headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+              with urllib.request.urlopen(req, timeout=60) as r:
+                  return json.loads(r.read() or b"{}")
+          cur = call("GET")
+          cfg = json.load(open("supabase/templates/templates.json"))
+          cfg.update({
+              "site_url": "https://standr.lrvdlinden.app",
+              "disable_signup": False,
+              "external_email_enabled": True,
+              "external_phone_enabled": False,
+              "mailer_autoconfirm": False,             # e-mail bevestigen verplicht
+              "mailer_secure_email_change_enabled": True,
+              "password_min_length": 8,
+              "mailer_otp_exp": 3600,
+              "hook_before_user_created_enabled": True,
+              "hook_before_user_created_uri": "pg-functions://postgres/public/standr_before_user_created",
+          })
+          need = ["https://standr.lrvdlinden.app/account/bevestigen/", "https://standr.lrvdlinden.app/**", "standr://auth-callback"]
+          have = [u.strip() for u in (cur.get("uri_allow_list") or "").split(",") if u.strip()]
+          cfg["uri_allow_list"] = ",".join(have + [u for u in need if u not in have])
+          # strengere bestaande limieten blijven staan
+          for key, value in (("rate_limit_otp", 10), ("rate_limit_verify", 20), ("rate_limit_token_refresh", 150)):
+              if not isinstance(cur.get(key), int) or cur[key] > value:
+                  cfg[key] = value
+          if all(os.environ.get(k) for k in ("S_HOST", "S_USER", "S_PASS", "S_FROM")):
+              cfg.update({"smtp_host": os.environ["S_HOST"], "smtp_port": str(os.environ.get("S_PORT") or "465"),
+                          "smtp_user": os.environ["S_USER"], "smtp_pass": os.environ["S_PASS"],
+                          "smtp_admin_email": os.environ["S_FROM"], "smtp_sender_name": "Standr",
+                          "rate_limit_email_sent": 30})
+              print("::notice::Mails gaan via je eigen SMTP-server als " + os.environ["S_FROM"])
+          else:
+              print("::warning::Geen STANDR_SMTP_*-secrets: Supabase mailt alleen naar leden van het project-team. "
+                    "Zet STANDR_SMTP_HOST, STANDR_SMTP_PORT, STANDR_SMTP_USER, STANDR_SMTP_PASSWORD en STANDR_SMTP_FROM "
+                    "in de repo-secrets en draai deze workflow opnieuw.")
+          try:
+              call("PATCH", cfg)
+          except urllib.error.HTTPError as e:
+              print("::error::Auth-instellingen mislukt: HTTP", e.code, e.read()[:400].decode(errors="replace"))
+              raise SystemExit(1)
+          print("::notice::Mails in Standr-stijl, honeypot-hook en Auth-instellingen staan (links naar standr.lrvdlinden.app/account/bevestigen/).")
+          PY
+
+      - name: Publieke configuratie (project-URL en anon key)
+        run: |
+          curl -sf "$API/projects/$REF/api-keys?reveal=false" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" > /tmp/keys.json || \
+          curl -sf "$API/projects/$REF/api-keys" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" > /tmp/keys.json
+          python3 - <<'PY'
+          import json, os
+          keys = json.load(open("/tmp/keys.json"))
+          anon = next((k.get("api_key") for k in keys if k.get("name") == "anon"), None)
+          pub = next((k.get("api_key") for k in keys if k.get("type") == "publishable"), None)
+          cfg = {"url": f"https://{os.environ['REF']}.supabase.co", "anon_key": anon or pub or "", "publishable_key": pub or ""}
+          json.dump(cfg, open("public-config.json", "w"), indent=1)
+          os.makedirs("/tmp/out", exist_ok=True)
+          json.dump(cfg, open("/tmp/out/public-config.json", "w"), indent=1)
+          # Openbare waarden (geen geheimen): de anon key staat ook in elke app en op de website.
+          print(f"::notice::URL {cfg['url']}")
+          print(f"::notice::anon key {cfg['anon_key']}")
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"SB_URL={cfg['url']}\nSB_ANON={cfg['anon_key']}\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-config
+          path: /tmp/out/public-config.json
+
+      - name: Rooktest
+        run: |
+          # 1. zonder inloggen geen gegevens
+          c1=$(curl -s -o /tmp/a.txt -w '%{http_code}' "$SB_URL/rest/v1/standr_readings?select=id&limit=1" -H "apikey: $SB_ANON")
+          # 2. honeypot ingevuld: de hook weigert (er wordt geen account gemaakt)
+          c2=$(curl -s -o /tmp/b.txt -w '%{http_code}' -X POST "$SB_URL/auth/v1/signup" -H "apikey: $SB_ANON" -H "Content-Type: application/json" \
+            --data "{\"email\":\"rooktest-$GITHUB_RUN_ID@example.org\",\"password\":\"Rooktest-$GITHUB_RUN_ID!\",\"data\":{\"hp\":\"bot\",\"app\":\"web\"}}")
+          # 3. wegwerpadres: de hook weigert
+          c3=$(curl -s -o /tmp/c.txt -w '%{http_code}' -X POST "$SB_URL/auth/v1/signup" -H "apikey: $SB_ANON" -H "Content-Type: application/json" \
+            --data "{\"email\":\"rooktest-$GITHUB_RUN_ID@mailinator.com\",\"password\":\"Rooktest-$GITHUB_RUN_ID!\",\"data\":{\"app\":\"web\"}}")
+          echo "::notice::zonder login: $c1 ($(head -c 120 /tmp/a.txt)); honeypot: $c2; wegwerpadres: $c3"
+          case "$c1" in 401|403) ;; 200) grep -q '^\[\]$' /tmp/a.txt || { echo "::error::Gegevens zichtbaar zonder login"; exit 1; } ;; *) echo "::warning::Onverwacht antwoord zonder login: $c1";; esac
+          [ "$c2" -ge 400 ] || { echo "::error::Honeypot werd niet geweigerd ($c2)"; exit 1; }
+          [ "$c3" -ge 400 ] || { echo "::error::Wegwerpadres werd niet geweigerd ($c3)"; exit 1; }
