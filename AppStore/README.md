@@ -32,3 +32,9 @@ Geen header- of zoekresultaat-promobeelden en geen app-previews (niet gevraagd).
 - [ ] App Privacy: Data Not Collected
 - [ ] App Review: notes.txt plakken, telefoon en e-mail invullen, geen login nodig
 - [ ] Leeftijd 4+, Standard EULA
+
+## Marketing en app-previews (toegevoegd 12 december 2026)
+
+- `marketing/nl-NL/`: **Header** `header_5244x2950.png`, `header_3840x1646.png` en **Search Results** `search_5244x2950.png`, `search_3840x2560.png`, `search_1920x1280.png` (PNG, RGB zonder alfa). Bron: `source/marketing/*.html`, gemaakt met `appstore-src/marketing.py`.
+- `previews/nl-NL/`: **App-previews** `iphone_886x1920.mp4` (iPhone) en `ipad_1200x1600.mp4` (iPad), 21,5 s, 30 fps, H.264 met stille stereo-audio (AAC 256 kbps), plus een posterframe (`*_poster.png`). De video's lopen langs de zes schermen van de screenshots (nagebouwd, geen opname uit de simulator).
+- Uploaden in App Store Connect: App Store › je versie › **App Previews and Screenshots** (previews per apparaat), en **Header** / **Search Results** bij de marketingbeelden.
