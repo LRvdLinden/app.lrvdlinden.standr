@@ -1,0 +1,105 @@
+name: Mail-controle
+
+# Zoekt uit waarom accountmails (bevestigen, wachtwoord-reset) niet aankomen. Alleen met de hand te starten.
+# Openbare repo: deze workflow logt alleen uitkomsten (OK / soort fout), nooit hostnamen, adressen, IP's,
+# wachtwoorden of letterlijke serverantwoorden.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      S_HOST: ${{ secrets.STANDR_SMTP_HOST }}
+      S_PORT: ${{ secrets.STANDR_SMTP_PORT }}
+      S_USER: ${{ secrets.STANDR_SMTP_USER }}
+      S_PASS: ${{ secrets.STANDR_SMTP_PASSWORD }}
+      S_FROM: ${{ secrets.STANDR_SMTP_FROM }}
+    steps:
+      - name: SMTP-server en Supabase-logboek controleren
+        run: |
+          python3 - <<'PY'
+          import json, os, re, smtplib, socket, ssl, urllib.parse, urllib.request
+
+          def note(msg): print("::notice::" + msg)
+          def warn(msg): print("::warning::" + msg)
+
+          def scrub(text):
+              text = re.sub(r"[\w.+-]+@[\w.-]+", "<adres>", text)
+              text = re.sub(r"\b\d{1,3}(\.\d{1,3}){3}\b", "<ip>", text)
+              for v in (os.environ.get("S_HOST"), os.environ.get("REF")):
+                  if v: text = text.replace(v, "<host>")
+              text = re.sub(r"\b[\w-]+(\.[\w-]+)+\.(nl|app|com|net|io|co|eu)\b", "<host>", text)
+              return text[:160]
+
+          host, port = os.environ.get("S_HOST", "").strip(), int((os.environ.get("S_PORT") or "465").strip())
+          user, pw, sender = os.environ.get("S_USER", "").strip(), os.environ.get("S_PASS", ""), os.environ.get("S_FROM", "").strip()
+          note(f"Secrets aanwezig: host={'ja' if host else 'NEE'}, poort={port}, user={'ja' if user else 'NEE'}, "
+               f"wachtwoord={'ja' if pw else 'NEE'}, afzender={'ja' if sender else 'NEE'}, "
+               f"afzender gelijk aan user={'ja' if sender.lower() == user.lower() else 'NEE'}, "
+               f"spaties rond wachtwoord={'JA' if pw != pw.strip() else 'nee'}")
+
+          # 1. Bereikbaarheid, certificaat en inloggen (zoals Supabase dat doet)
+          try:
+              socket.create_connection((host, port), timeout=15).close()
+              note("SMTP-poort bereikbaar")
+          except Exception as e:
+              warn("SMTP-poort NIET bereikbaar: " + type(e).__name__)
+          cert_ok = False
+          try:
+              with smtplib.SMTP_SSL(host, port, timeout=20, context=ssl.create_default_context()) as s:
+                  cert_ok = True
+                  note("TLS-certificaat geldig voor deze hostnaam")
+                  try:
+                      s.login(user, pw)
+                      note("Inloggen op SMTP gelukt")
+                  except smtplib.SMTPAuthenticationError as e:
+                      warn(f"Inloggen MISLUKT (code {e.smtp_code}): gebruikersnaam of wachtwoord klopt niet")
+          except ssl.SSLCertVerificationError as e:
+              warn("TLS-certificaat NIET geldig voor deze hostnaam (" + scrub(str(e.verify_message)) + "): Supabase weigert dan te verbinden")
+          except Exception as e:
+              warn("Verbinding met TLS mislukt: " + type(e).__name__)
+          if not cert_ok:
+              try:
+                  ctx = ssl.create_default_context(); ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE
+                  with smtplib.SMTP_SSL(host, port, timeout=20, context=ctx) as s:
+                      s.login(user, pw)
+                      note("Zonder certificaatcontrole lukt inloggen wél: het probleem is het certificaat/de hostnaam")
+              except Exception as e:
+                  warn("Ook zonder certificaatcontrole mislukt: " + type(e).__name__)
+
+          # 2. Supabase: instellingen en het auth-logboek van de laatste 2 uur
+          api = f"https://api.supabase.com/v1/projects/{os.environ['REF']}"
+          def get(path):
+              req = urllib.request.Request(api + path, headers={"Authorization": "Bearer " + os.environ["SUPABASE_ACCESS_TOKEN"]})
+              with urllib.request.urlopen(req, timeout=60) as r: return json.loads(r.read() or b"{}")
+          cfg = get("/config/auth")
+          note(f"Supabase: eigen SMTP ingesteld={'ja' if cfg.get('smtp_host') else 'NEE'}, poort={cfg.get('smtp_port')}, "
+               f"bevestigen verplicht={'ja' if not cfg.get('mailer_autoconfirm') else 'nee'}, "
+               f"mails/uur={cfg.get('rate_limit_email_sent')}")
+          sql = ("select timestamp, event_message from auth_logs "
+                 "where timestamp > timestamp_sub(current_timestamp(), interval 2 hour) "
+                 "and (regexp_contains(lower(event_message), 'smtp|mail|error|confirm|signup')) "
+                 "order by timestamp desc limit 40")
+          try:
+              res = get("/analytics/endpoints/logs.all?" + urllib.parse.urlencode({"sql": sql}))
+              rows = res.get("result") or []
+              note(f"Auth-logboek: {len(rows)} relevante regels in de laatste 2 uur")
+              seen = set()
+              for row in rows:
+                  msg = row.get("event_message", "")
+                  try:
+                      j = json.loads(msg); msg = " | ".join(str(j.get(k)) for k in ("msg", "error", "path", "status") if j.get(k))
+                  except Exception:
+                      pass
+                  line = scrub(msg)
+                  if line and line not in seen:
+                      seen.add(line); print("::notice::log: " + line)
+          except Exception as e:
+              warn("Auth-logboek niet op te halen: " + type(e).__name__)
+          PY
