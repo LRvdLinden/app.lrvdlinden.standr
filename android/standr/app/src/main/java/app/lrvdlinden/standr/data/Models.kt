@@ -122,7 +122,12 @@ data class AppData(
     val reminderHour: Int = 9,
     /** Voorschot/jaarafrekening per voorziening. Ontbreekt er een, dan volgt de standaard uit het contract. */
     val billings: List<BillingSettings> = emptyList(),
+    /** Gekoppelde HomeWizard-meters (P1 en watermeter). Tokens en certificaten staan versleuteld apart. */
+    val homeWizard: List<HomeWizardDevice> = emptyList(),
 ) {
+    /** Voorzieningen waarvan HomeWizard de meterstanden opslaat (geen herinnering nodig). */
+    fun homeWizardFed(u: Utility): Boolean = homeWizard.any { it.stores(u) }
+
     fun billing(u: Utility): BillingSettings {
         val fallback = BillingMode.default(u, supplier(u))
         val stored = billings.firstOrNull { it.utility == u } ?: return BillingSettings(utility = u, mode = fallback)
@@ -149,4 +154,37 @@ data class AppData(
     fun supplier(u: Utility): Supplier? = setup(u).supplierId?.let { id -> suppliers.firstOrNull { it.id == id } }
     val activeUtilities: List<Utility> get() = Utility.entries.filter { setup(it).isActive }
     fun readings(u: Utility): List<Reading> = readings.filter { it.utility == u }
+}
+
+/** Een gekoppelde HomeWizard-meter in het eigen wifi-netwerk. */
+@Serializable
+data class HomeWizardDevice(
+    /** Serienummer van de meter. */
+    val id: String,
+    val name: String,
+    /** HWE-P1 of HWE-WTR. */
+    val productType: String,
+    /** IP-adres of hostnaam in het eigen netwerk. */
+    val host: String,
+    /** 1 = lokale API v1 (http, aan te zetten in de HomeWizard-app), 2 = API v2 (https met token). */
+    val apiVersion: Int = 1,
+    /** Live verbruik tonen op Overzicht. */
+    val live: Boolean = true,
+    /** Meterstanden opslaan als metingen. */
+    val store: Boolean = true,
+    /** Alleen P1: stroom en gas apart aan of uit. */
+    val storeStroom: Boolean = true,
+    val storeGas: Boolean = true,
+) {
+    val isP1: Boolean get() = productType.equals("HWE-P1", ignoreCase = true)
+    val isWater: Boolean get() = productType.equals("HWE-WTR", ignoreCase = true)
+    val typeName: String get() = when { isP1 -> "P1-meter"; isWater -> "Watermeter"; else -> productType }
+
+    /** Slaat deze meter de standen van [u] op? */
+    fun stores(u: Utility): Boolean = store && when (u) {
+        Utility.STROOM -> isP1 && storeStroom
+        Utility.GAS -> isP1 && storeGas
+        Utility.WATER -> isWater
+        Utility.WARMTE -> false
+    }
 }

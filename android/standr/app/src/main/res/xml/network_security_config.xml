@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HomeWizard API v1 (P1-meter en watermeter) werkt alleen via http in het eigen netwerk (bv. http://192.168.1.20/api/v1/data).
+  Android kan onversleuteld verkeer niet per IP-bereik toestaan, dus het mag in de app; alle verbindingen naar internet
+  (EnergyZero, Tibber, PDOK, standr.lrvdlinden.app) gebruiken https. API v2 gebruikt https met het certificaat van de meter
+  (Standr onthoudt dat bij het koppelen).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -72,7 +72,7 @@ object Reminder {
         val active = data.activeUtilities
         if (active.isEmpty() || !canNotify(context)) return
         val previous = LocalDate.now(ZONE).minusMonths(1).month.getDisplayName(TextStyle.FULL, NL)
-        val manual = active.filter { data.setup(it).mode != InputMode.AUTOMATISCH }
+        val manual = active.filter { data.setup(it).mode != InputMode.AUTOMATISCH && !data.homeWizardFed(it) }
         val (title, text, link) = if (manual.isNotEmpty()) {
             Triple(
                 "Vul je meterstanden van $previous in",

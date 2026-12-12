@@ -91,6 +91,7 @@ fun SettingsScreen() {
             }
         }
         item { TibberCard() }
+        item { HomeWizardCard() }
         data.activeUtilities.forEach { u ->
             item {
                 Card {

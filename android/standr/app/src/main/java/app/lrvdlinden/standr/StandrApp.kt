@@ -19,6 +19,7 @@ class StandrApp : Application() {
         store = Store(this)
         Reminder.createChannel(this)
         Reminder.schedule(this)
+        app.lrvdlinden.standr.data.HomeWizardSync.schedule(this)
     }
 
     companion object {

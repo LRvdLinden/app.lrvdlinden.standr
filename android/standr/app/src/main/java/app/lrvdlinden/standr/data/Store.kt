@@ -76,6 +76,26 @@ class Store(context: Context) {
         get() = secure.getString("tibber.token", null)?.takeIf { it.isNotBlank() }
         set(value) { secure.edit().putString("tibber.token", value).apply() }
 
+    // HomeWizard: token (API v2) en de SHA-256 van het certificaat van de meter, per serienummer, versleuteld.
+    fun homeWizardToken(id: String): String? = secure.getString("hw.$id.token", null)?.takeIf { it.isNotBlank() }
+    fun homeWizardPin(id: String): String? = secure.getString("hw.$id.pin", null)?.takeIf { it.isNotBlank() }
+    fun setHomeWizardSecret(id: String, token: String?, pin: String?) {
+        secure.edit().apply {
+            if (token == null) remove("hw.$id.token") else putString("hw.$id.token", token)
+            if (pin == null) remove("hw.$id.pin") else putString("hw.$id.pin", pin)
+        }.apply()
+    }
+
+    fun saveHomeWizard(device: HomeWizardDevice) = update { d ->
+        val list = if (d.homeWizard.any { it.id == device.id }) d.homeWizard.map { if (it.id == device.id) device else it } else d.homeWizard + device
+        d.copy(homeWizard = list)
+    }
+
+    fun removeHomeWizard(id: String) {
+        setHomeWizardSecret(id, null, null)
+        update { d -> d.copy(homeWizard = d.homeWizard.filter { it.id != id }) }
+    }
+
     // Handige bewerkingen
 
     fun setSetup(u: Utility, change: (UtilitySetup) -> UtilitySetup) = update { d ->

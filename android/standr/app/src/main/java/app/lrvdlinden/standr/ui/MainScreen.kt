@@ -178,6 +178,9 @@ fun OverviewScreen(onOpen: (Utility) -> Unit, onEnter: () -> Unit) {
                 Text("⚠ " + app.lrvdlinden.standr.data.SettlementResult.OVERVIEW_NOTICE, fontSize = 12.sp, color = S.c.warning,
                     modifier = Modifier.padding(horizontal = 4.dp))
             }
+            if (data.homeWizard.any { it.live }) {
+                item { HomeWizardNowCard() }
+            }
             if (data.setup(Utility.STROOM).isActive && prices.isNotEmpty()) {
                 item { PriceCard(data, prices) }
             }
