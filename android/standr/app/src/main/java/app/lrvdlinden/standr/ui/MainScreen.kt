@@ -173,6 +173,10 @@ fun OverviewScreen(onOpen: (Utility) -> Unit, onEnter: () -> Unit) {
                     if (oneOff > 0) Text("Inclusief ${Format.euro(oneOff)} eenmalige kosten", color = Color(0xFFB9C1D6), fontSize = 12.sp)
                 }
             }
+            item {
+                Text("⚠ " + app.lrvdlinden.standr.data.SettlementResult.OVERVIEW_NOTICE, fontSize = 12.sp, color = S.c.warning,
+                    modifier = Modifier.padding(horizontal = 4.dp))
+            }
             if (data.setup(Utility.STROOM).isActive && prices.isNotEmpty()) {
                 item { PriceCard(data, prices) }
             }
@@ -325,7 +329,17 @@ fun DetailScreen(u: Utility, onBack: () -> Unit, onEnter: () -> Unit) {
             }
         }
         val settlement = app.lrvdlinden.standr.data.Settlement.status(u, data, market)
-        if (settlement is app.lrvdlinden.standr.data.SettlementStatus.Ready) item { SettlementDetail(settlement.result) }
+        item { SectionTitle("Voorschot en jaarafrekening (indicatie)") }
+        when (settlement) {
+            is app.lrvdlinden.standr.data.SettlementStatus.Ready -> item { SettlementDetail(settlement.result) }
+            app.lrvdlinden.standr.data.SettlementStatus.Incomplete -> item { FillAdvancePrompt() }
+            app.lrvdlinden.standr.data.SettlementStatus.NoSettlement -> item {
+                Text(app.lrvdlinden.standr.data.BillingMode.WERKELIJK.explanation, fontSize = 13.sp, color = S.c.muted)
+            }
+            app.lrvdlinden.standr.data.SettlementStatus.CombinedWithElectricity -> item {
+                Text("Gas telt mee in de indicatie van stroom (één voorschot).", fontSize = 13.sp, color = S.c.muted)
+            }
+        }
         item { Card { BillingEditor(u) } }
     }
 }

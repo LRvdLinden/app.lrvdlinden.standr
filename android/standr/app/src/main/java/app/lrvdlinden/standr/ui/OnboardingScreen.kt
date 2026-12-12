@@ -287,8 +287,8 @@ private fun ModesStep(onNext: () -> Unit) {
 private fun BillingStep(onNext: () -> Unit) {
     val data by StandrApp.store.data.collectAsStateWithLifecycle()
     StepColumn(
-        "Voorschot en jaarafrekening", "Vul je termijnbedrag en de maand van je jaarafrekening in. Dan zie je of je straks moet bijbetalen of " +
-            "geld terugkrijgt. Je kunt dit ook later doen in Instellingen.",
+        "Voorschot en jaarafrekening", "Vul je voorschot per maand in (de afrekenmaand is optioneel). Dan zie je per maand je verbruik tegenover je voorschot en " +
+            "of je tot nu toe moet bijbetalen of geld terugkrijgt. Dit is altijd een indicatie. Je kunt dit ook later doen in Instellingen.",
         "Volgende", onNext = onNext,
     ) {
         data.activeUtilities.forEach { u ->
