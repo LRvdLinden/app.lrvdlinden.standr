@@ -15,8 +15,9 @@ Bestanden:
 1. 0–3 s: Standr-logo, "Weet wat je huis elke maand kost"
 2. 3–7 s: "Alles op één plek", tegels voor stroom, gas, water en stadsverwarming met oplopende bedragen
 3. 7–11 s: "Zie waar je kosten heen gaan", gestapelde staven per maand, verdeeld per voorziening
-4. 11–15 s: "Bijbetalen of geld terug?", voorschot tegenover kosten en live verbruik via HomeWizard
-5. 15–22 s: eindkaart met app-icoon, knoppen App Store en Android, "Gratis · standr.lrvdlinden.app"
+4. 11–15 s: "Bijbetalen of geld terug?", voorschot tegenover kosten
+5. 15–19 s: "Live verbruik via HomeWizard", tikkend wattage van de P1-meter met een lopende grafiek, water in L/min en de meterstand die vanzelf wordt opgeslagen
+6. 19–22 s: eindkaart met app-icoon, knoppen App Store en Android, "Gratis · standr.lrvdlinden.app"
 
 ## Caption
 Wat kost je huis eigenlijk per maand? Standr houdt stroom, gas, water en stadsverwarming bij, laat zien waar je geld heen gaat en of je bij de jaarafrekening moet bijbetalen of geld terugkrijgt. Met Tibber en HomeWizard gaat het vanzelf. Gratis voor iPhone en Android: standr.lrvdlinden.app ⚡
