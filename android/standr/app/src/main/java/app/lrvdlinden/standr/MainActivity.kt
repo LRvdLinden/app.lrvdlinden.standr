@@ -12,6 +12,11 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.remember
+import app.lrvdlinden.standr.data.Account
+import app.lrvdlinden.standr.data.AccountConfig
+import app.lrvdlinden.standr.ui.AccountWelcomeStep
+import app.lrvdlinden.standr.ui.FirstSyncDialog
 import app.lrvdlinden.standr.ui.MainScreen
 import app.lrvdlinden.standr.ui.OnboardingScreen
 import app.lrvdlinden.standr.ui.StandrTheme
@@ -28,12 +33,23 @@ class MainActivity : ComponentActivity() {
         handle(intent)
         setContent {
             val data by StandrApp.store.data.collectAsStateWithLifecycle()
+            val session by Account.session.collectAsStateWithLifecycle()
+            val needsChoice by Account.needsChoice.collectAsStateWithLifecycle()
+            // Bestaande gebruikers (welkom al gedaan, niet ingelogd) zien de accountvraag één keer.
+            var showAccountPrompt by remember {
+                mutableStateOf(data.onboarded && session == null && AccountConfig.available && !Account.promptShown)
+            }
             StandrTheme(data.appearance) {
-                if (!data.onboarded) {
-                    OnboardingScreen()
-                } else {
-                    MainScreen(deepLink = deepLink, onDeepLinkHandled = { deepLink = null })
+                when {
+                    !data.onboarded -> OnboardingScreen()
+                    showAccountPrompt -> {
+                        androidx.compose.runtime.LaunchedEffect(Unit) { Account.markPromptShown() }
+                        AccountWelcomeStep(onboarding = false) { showAccountPrompt = false }
+                    }
+                    else -> MainScreen(deepLink = deepLink, onDeepLinkHandled = { deepLink = null })
                 }
+                // Eerste keer inloggen terwijl account én toestel gegevens hebben: keuze samenvoegen / account / toestel.
+                if (needsChoice && session != null) FirstSyncDialog()
             }
         }
     }

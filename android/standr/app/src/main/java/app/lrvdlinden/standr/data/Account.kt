@@ -106,6 +106,10 @@ object Account {
         schedule()
     }
 
+    /** Eenmalige vraag om een account te maken (bestaande gebruikers zien hem één keer). */
+    val promptShown: Boolean get() = state.getBoolean("promptShown", false)
+    fun markPromptShown() { state.edit().putBoolean("promptShown", true).apply() }
+
     // MARK: sessie
 
     private fun readSession(): Session? {

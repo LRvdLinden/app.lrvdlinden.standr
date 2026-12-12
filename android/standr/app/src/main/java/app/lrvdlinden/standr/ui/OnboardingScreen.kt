@@ -71,7 +71,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun OnboardingScreen() {
     var step by rememberSaveable { mutableIntStateOf(0) }
-    val last = 5
+    val last = 6
     Column(Modifier.fillMaxSize().background(if (step == 0) Night else S.c.background).statusBarsPadding().navigationBarsPadding()) {
         if (step > 0) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -83,10 +83,11 @@ fun OnboardingScreen() {
         AnimatedContent(step, modifier = Modifier.weight(1f), label = "welkom") { s ->
             when (s) {
                 0 -> WelcomeStep { step = 1 }
-                1 -> AddressStep { step = 2 }
-                2 -> UtilitiesStep { step = 3 }
-                3 -> ModesStep { step = 4 }
-                4 -> BillingStep { step = 5 }
+                1 -> AccountWelcomeStep(onboarding = true) { step = 2 }
+                2 -> AddressStep { step = 3 }
+                3 -> UtilitiesStep { step = 4 }
+                4 -> ModesStep { step = 5 }
+                5 -> BillingStep { step = 6 }
                 else -> NotifyStep()
             }
         }
@@ -126,7 +127,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
             Text("Aan de slag", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
         }
         Spacer(Modifier.size(12.dp))
-        Text("Gratis · Geen account · Je gegevens blijven op je toestel", fontSize = 12.sp, color = Color(0xFF8D96AD))
+        Text("Gratis · Met een account overal je gegevens", fontSize = 12.sp, color = Color(0xFF8D96AD))
     }
 }
 

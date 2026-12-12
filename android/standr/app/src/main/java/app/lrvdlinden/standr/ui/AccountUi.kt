@@ -49,7 +49,6 @@ fun AccountCard() {
     val lastSync by Account.lastSync.collectAsStateWithLifecycle()
     val syncStatus by Account.status.collectAsStateWithLifecycle()
     val syncing by Account.syncing.collectAsStateWithLifecycle()
-    val needsChoice by Account.needsChoice.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
 
     Card {
@@ -91,15 +90,16 @@ fun AccountCard() {
                     dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Annuleren") } },
                 )
             }
-            if (needsChoice) FirstSyncDialog()
+            // De keuzedialoog bij de eerste keer inloggen staat centraal in MainActivity.
             return@Card
         }
         SignedOutForm()
     }
 }
 
+/** Keuze bij de eerste keer inloggen als account én toestel gegevens hebben. Getoond vanuit MainActivity. */
 @Composable
-private fun FirstSyncDialog() {
+fun FirstSyncDialog() {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -133,9 +133,21 @@ private fun FirstSyncDialog() {
 }
 
 @Composable
-private fun SignedOutForm() {
+private fun SignedOutForm() = AccountForm()
+
+/**
+ * Inloggen / account maken / wachtwoord vergeten. Ook gebruikt in het welkomstscherm.
+ * [startWithSignUp]: begin bij "Account maken". [onSignedIn]: na een geslaagde login. [onSignedUp]: na aanmelden.
+ */
+@Composable
+fun AccountForm(
+    showIntro: Boolean = true,
+    startWithSignUp: Boolean = false,
+    onSignedIn: () -> Unit = {},
+    onSignedUp: () -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
-    var mode by remember { mutableStateOf(AccountMode.INLOGGEN) }
+    var mode by remember { mutableStateOf(if (startWithSignUp) AccountMode.AANMELDEN else AccountMode.INLOGGEN) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var firstName by remember { mutableStateOf("") }
@@ -145,10 +157,16 @@ private fun SignedOutForm() {
     var message by remember { mutableStateOf<String?>(null) }
     var needsConfirm by remember { mutableStateOf(false) }
     var lastResend by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(mode) { shownAt = System.currentTimeMillis(); message = null; needsConfirm = false }
+    var keepMessage by remember { mutableStateOf(false) }
+    LaunchedEffect(mode) {
+        shownAt = System.currentTimeMillis()
+        if (keepMessage) { keepMessage = false } else { message = null; needsConfirm = false }
+    }
 
-    Text("Optioneel: met een gratis account staan je gegevens ook op je andere toestellen en kun je ze online invullen op standr.lrvdlinden.app.",
-        fontSize = 12.sp, color = S.c.muted)
+    if (showIntro) {
+        Text("Optioneel: met een gratis account staan je gegevens ook op je andere toestellen en kun je ze online invullen op standr.lrvdlinden.app.",
+            fontSize = 12.sp, color = S.c.muted)
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         TextButton(onClick = { mode = AccountMode.INLOGGEN }) { Text("Inloggen", fontWeight = if (mode == AccountMode.INLOGGEN) FontWeight.Bold else FontWeight.Normal) }
         TextButton(onClick = { mode = AccountMode.AANMELDEN }) { Text("Account maken", fontWeight = if (mode == AccountMode.AANMELDEN) FontWeight.Bold else FontWeight.Normal) }
@@ -178,12 +196,15 @@ private fun SignedOutForm() {
             scope.launch {
                 try {
                     when (mode) {
-                        AccountMode.INLOGGEN -> { Account.signIn(email, password); password = "" }
+                        AccountMode.INLOGGEN -> { Account.signIn(email, password); password = ""; onSignedIn() }
                         AccountMode.AANMELDEN -> {
                             Account.signUp(email, password, firstName, website, System.currentTimeMillis() - shownAt)
                             password = ""
+                            keepMessage = true
                             mode = AccountMode.INLOGGEN
-                            message = "Check je mail en tik op de link om je account te bevestigen. Daarna kun je hier inloggen."
+                            message = "Bevestig je e-mail: tik op de link in de mail die we je stuurden. Daarna kun je inloggen."
+                            needsConfirm = true
+                            onSignedUp()
                         }
                         AccountMode.VERGETEN -> {
                             Account.recoverPassword(email)
