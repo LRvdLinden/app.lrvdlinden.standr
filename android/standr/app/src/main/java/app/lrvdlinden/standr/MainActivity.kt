@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import app.lrvdlinden.standr.ui.MainScreen
 import app.lrvdlinden.standr.ui.OnboardingScreen
 import app.lrvdlinden.standr.ui.StandrTheme
@@ -36,6 +38,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var foregroundSync: kotlinx.coroutines.Job? = null
+
+    override fun onResume() {
+        super.onResume()
+        // Account: bij openen synchroniseren en daarna elke 15 minuten zolang de app op de voorgrond is.
+        foregroundSync?.cancel()
+        foregroundSync = lifecycleScope.launch {
+            while (true) {
+                app.lrvdlinden.standr.data.Account.sync()
+                kotlinx.coroutines.delay(15 * 60 * 1000L)
+            }
+        }
+    }
+
+    override fun onPause() {
+        foregroundSync?.cancel()
+        super.onPause()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
@@ -48,6 +69,7 @@ class MainActivity : ComponentActivity() {
             "invullen" -> Tab.INVULLEN
             "insights" -> Tab.INSIGHTS
             "tarieven" -> Tab.TARIEVEN
+            "auth-callback", "account" -> Tab.INSTELLINGEN
             else -> Tab.OVERZICHT
         }
     }

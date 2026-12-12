@@ -49,6 +49,8 @@ class Store(context: Context) {
             tmp.writeText(json.encodeToString(next))
             tmp.renameTo(file)
         } catch (_: Exception) { }
+        // Optioneel account: na een wijziging (met 2 s vertraging) synchroniseren.
+        Account.onLocalChange()
     }
 
     init {
@@ -135,8 +137,12 @@ class Store(context: Context) {
      */
     fun replaceAutomatic(u: Utility, items: List<Reading>) = update { d ->
         val days = items.map { (it.periodStart ?: it.date).toLocalDate() }.toSet()
+        // Bestaande dagen houden hun id (anders telt elke Tibber-ronde als nieuwe metingen bij het synchroniseren).
+        val existing = d.readings.filter { it.utility == u && it.kind == ReadingKind.AUTOMATISCH }
+            .associateBy { (it.periodStart ?: it.date).toLocalDate() }
         val keep = d.readings.filter { !(it.utility == u && it.kind == ReadingKind.AUTOMATISCH && (it.periodStart ?: it.date).toLocalDate() in days) }
-        d.copy(readings = keep + items)
+        val merged = items.map { n -> existing[(n.periodStart ?: n.date).toLocalDate()]?.let { o -> n.copy(id = o.id) } ?: n }
+        d.copy(readings = keep + merged)
     }
 
     fun addOneOff(o: OneOffCost) = update { it.copy(oneOffs = it.oneOffs + o) }

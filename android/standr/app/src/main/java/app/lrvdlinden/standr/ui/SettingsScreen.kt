@@ -90,6 +90,7 @@ fun SettingsScreen() {
                 TextButton(onClick = { StandrApp.store.update { it.copy(onboarded = false) } }) { Text("Welkomstschermen opnieuw doorlopen") }
             }
         }
+        item { AccountCard() }
         item { TibberCard() }
         item { HomeWizardCard() }
         data.activeUtilities.forEach { u ->

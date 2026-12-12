@@ -16,12 +16,14 @@ import kotlinx.coroutines.flow.StateFlow
 class StandrApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        app.lrvdlinden.standr.data.Account.init(this)
         store = Store(this)
         Reminder.createChannel(this)
         Reminder.schedule(this)
         app.lrvdlinden.standr.data.HomeWizardSync.schedule(this)
         app.lrvdlinden.standr.notify.UpdateCheck.createChannel(this)
         app.lrvdlinden.standr.notify.UpdateCheck.schedule(this)
+        app.lrvdlinden.standr.data.Account.syncNow()
     }
 
     companion object {
