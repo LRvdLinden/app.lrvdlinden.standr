@@ -8,7 +8,7 @@ import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-BUILD = "2"
+BUILD = "3"
 VERSION = "1.0.0"
 
 
@@ -56,6 +56,8 @@ RELEASE = {**PROJECT, "DEBUG_INFORMATION_FORMAT": "dwarf-with-dsym", "ENABLE_NS_
 APP = {
     "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
     "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+    "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": "Config/StandrBeheer-iOS.entitlements",
+    "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": "Config/StandrBeheer-iOS.entitlements",
     "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": "Config/StandrBeheer-macOS.entitlements",
     "CODE_SIGN_STYLE": "Automatic",
     "CURRENT_PROJECT_VERSION": BUILD,
@@ -112,6 +114,7 @@ def build():
 /* Begin PBXFileReference section */
 \t\t{I['product']} /* StandrBeheer.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "StandrBeheer.app"; sourceTree = BUILT_PRODUCTS_DIR; }};
 \t\t{I['f.info']} /* Info.plist */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; }};
+\t\t{I['f.ios']} /* StandrBeheer-iOS.entitlements */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "StandrBeheer-iOS.entitlements"; sourceTree = "<group>"; }};
 \t\t{I['f.mac']} /* StandrBeheer-macOS.entitlements */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "StandrBeheer-macOS.entitlements"; sourceTree = "<group>"; }};
 /* End PBXFileReference section */
 
@@ -140,6 +143,7 @@ def build():
 \t\t\tisa = PBXGroup;
 \t\t\tchildren = (
 \t\t\t\t{I['f.info']} /* Info.plist */,
+\t\t\t\t{I['f.ios']} /* StandrBeheer-iOS.entitlements */,
 \t\t\t\t{I['f.mac']} /* StandrBeheer-macOS.entitlements */,
 \t\t\t);
 \t\t\tpath = Config;

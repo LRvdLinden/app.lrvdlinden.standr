@@ -17,7 +17,12 @@ struct RootView: View {
             }
         }
         .animation(.easeOut(duration: 0.2), value: shielded)
+        // Na inloggen (nieuwe sessie) dit apparaat aanmelden voor de melding "Nieuw account".
+        .onChange(of: store.session?.token) { _, token in
+            if token != nil { BeheerPush.shared.sync(force: true) }
+        }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await BeheerPush.shared.refresh() } }
             switch phase {
             case .active: lock.didEnterForeground()
             case .background: lock.didLeaveForeground()

@@ -4,6 +4,11 @@ import SwiftUI
 /// Zelfde gegevens en inlog als LRbeheer en het web-beheer op standr.lrvdlinden.app/beheer.
 @main
 struct StandrBeheerApp: App {
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    #else
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    #endif
     @AppStorage(AppearanceSetting.key) private var appearance: AppearanceSetting = .system
 
     var body: some Scene {
@@ -30,6 +35,7 @@ struct StandrBeheerApp: App {
         RootView()
             .preferredColorScheme(appearance.colorScheme)
             .tint(Theme.accent)
+
     }
 }
 
@@ -43,6 +49,8 @@ struct BeheerCommands: Commands {
                 Task { @MainActor in
                     await StandrStore.shared.load()
                     await StandrStore.shared.loadPush()
+                    await StandrStore.shared.loadCatalog()
+                    await StandrStore.shared.loadAccounts()
                 }
             }
             .keyboardShortcut("r", modifiers: .command)

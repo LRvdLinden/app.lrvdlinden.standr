@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @State private var store = StandrStore.shared
     @State private var lock = AppLock.shared
+    @State private var push = BeheerPush.shared
     @AppStorage(AppearanceSetting.key) private var appearance: AppearanceSetting = .system
     @Environment(\.dismiss) private var dismiss
 
@@ -22,6 +23,23 @@ struct SettingsView: View {
                 #else
                 Text("StandrBeheer vraagt om \(lock.biometryName) bij het openen en elke keer dat je terugkomt in de app.")
                 #endif
+            }
+
+            Section {
+                if push.permission == .allowed {
+                    Toggle(isOn: $push.newAccount) { Label("Nieuw account", systemImage: "person.badge.plus") }
+                } else {
+                    Button { Task { await push.requestPermission() } } label: {
+                        Label(push.permission == .denied ? "Meldingen toestaan in Instellingen" : "Meldingen aanzetten", systemImage: "bell.badge")
+                    }
+                }
+                if let e = push.lastError {
+                    Text(verbatim: e).font(.footnote).foregroundStyle(Theme.bad)
+                }
+            } header: {
+                Text("Meldingen")
+            } footer: {
+                Text("Een melding zodra er een Standr-account bij komt (binnen een paar minuten, zonder e-mailadres). Tik erop om Accounts te openen.")
             }
 
             Section("Weergave") {
@@ -69,6 +87,7 @@ struct SettingsView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.bg)
         .navigationTitle("Instellingen")
+        .task { await push.refresh() }
         #if os(iOS)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) { Button("Klaar") { dismiss() } }
