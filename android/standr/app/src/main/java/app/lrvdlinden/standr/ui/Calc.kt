@@ -16,6 +16,11 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 
+/** Een deel van een kostenstaaf: wat één voorziening (of eenmalige kosten) kost. */
+data class CostSegment(val name: String, val color: androidx.compose.ui.graphics.Color, val value: Double)
+
+val OneOffColor = androidx.compose.ui.graphics.Color(0xFF8E8E93)
+
 /** Samenvatting van één voorziening voor de huidige maand. */
 data class UtilityMonth(
     val utility: Utility,
@@ -77,7 +82,11 @@ object InsightsData {
         Period.J -> listOf("Dit jaar", "Vorig jaar", "2 jaar terug")
     }
 
-    data class Result(val chart: ChartData, val heading: String, val subheading: String, val total: Double?, val isAverage: Boolean)
+    data class Result(
+        val chart: ChartData, val heading: String, val subheading: String, val total: Double?, val isAverage: Boolean,
+        /** Alleen bij kosten (W, M, J): per staaf de verdeling over de voorzieningen. */
+        val segments: List<List<CostSegment>>? = null,
+    )
 
     fun build(
         data: AppData, metric: Metric, period: Period, compare: Int,
@@ -112,29 +121,63 @@ object InsightsData {
             Period.W -> {
                 val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(compare.toLong())
                 val days = (0..6).map { monday.plusDays(it.toLong()) }
-                val values = days.map { d -> if (d.isAfter(today)) null else dayValue(data, metric, d, market) }
+                val segs = if (metric is Metric.Kosten) days.map { d -> if (d.isAfter(today)) emptyList() else daySegments(data, d, market) } else null
+                val values = segs?.map { s -> if (s.isEmpty()) null else s.sumOf { it.value } }
+                    ?: days.map { d -> if (d.isAfter(today)) null else dayValue(data, metric, d, market) }
                 val x = days.mapIndexed { i, d -> i to d.dayOfWeek.getDisplayName(TextStyle.SHORT, NL) }
                 val sub = "${days.first().format(fmt("d MMM"))} – ${days.last().format(fmt("d MMM"))}"
-                Result(ChartData(values, x, days.map { it.format(fmt("EEEE d MMMM")) }), heading, sub, total(values, metric), false)
+                Result(ChartData(values, x, days.map { it.format(fmt("EEEE d MMMM")) }), heading, sub, total(values, metric), false, segs)
             }
             Period.M -> {
                 val ym = YearMonth.from(today).minusMonths(compare.toLong())
                 val days = (1..ym.lengthOfMonth()).map { ym.atDay(it) }
-                val values = days.map { d -> if (d.isAfter(today)) null else dayValue(data, metric, d, market) }
+                val segs = if (metric is Metric.Kosten) days.map { d -> if (d.isAfter(today)) emptyList() else daySegments(data, d, market) } else null
+                val values = segs?.map { s -> if (s.isEmpty()) null else s.sumOf { it.value } }
+                    ?: days.map { d -> if (d.isAfter(today)) null else dayValue(data, metric, d, market) }
                 val x = listOf(1, 8, 15, 22, 29).filter { it <= days.size }.map { it - 1 to "$it" }
-                Result(ChartData(values, x, days.map { it.format(fmt("d MMMM")) }), heading, ym.format(fmt("MMMM yyyy")), total(values, metric), false)
+                Result(ChartData(values, x, days.map { it.format(fmt("d MMMM")) }), heading, ym.format(fmt("MMMM yyyy")), total(values, metric), false, segs)
             }
             Period.J -> {
                 val year = today.year - compare
                 val months = (1..12).map { YearMonth.of(year, it) }
-                val values = months.map { m -> if (m.atDay(1).isAfter(today)) null else monthValue(data, metric, m, market) }
+                val segs = if (metric is Metric.Kosten) months.map { m -> if (m.atDay(1).isAfter(today)) emptyList() else monthSegments(data, m, market) } else null
+                val values = segs?.map { s -> if (s.isEmpty()) null else s.sumOf { it.value } }
+                    ?: months.map { m -> if (m.atDay(1).isAfter(today)) null else monthValue(data, metric, m, market) }
                 val x = months.mapIndexed { i, m -> i to m.month.getDisplayName(TextStyle.NARROW, NL).uppercase(NL) }
-                Result(ChartData(values, x, months.map { it.format(fmt("MMMM yyyy")) }), heading, "$year", total(values, metric), false)
+                Result(ChartData(values, x, months.map { it.format(fmt("MMMM yyyy")) }), heading, "$year", total(values, metric), false, segs)
             }
         }
     }
 
     private fun fmt(p: String) = java.time.format.DateTimeFormatter.ofPattern(p, NL)
+
+    /** Kosten per voorziening op één dag: verbruik (echte Tibber-kosten waar die er zijn) + vaste kosten / dagen; plus eenmalig. */
+    private fun daySegments(data: AppData, day: LocalDate, market: Double?): List<CostSegment> {
+        val len = YearMonth.from(day).lengthOfMonth()
+        val list = data.activeUtilities.mapNotNull { u ->
+            val usage = UsageEngine.daily(data.readings(u))[day] ?: return@mapNotNull null
+            val s = data.supplierFor(u, day.year) ?: return@mapNotNull null
+            val usageCost = UsageEngine.dailyCost(data.readings(u))[day] ?: (usage * s.effectiveUnitPrice(market))
+            CostSegment(u.title, u.color, usageCost + Costs.fixedNet(s) / len)
+        }.toMutableList()
+        val oneOff = data.oneOffs.filter { it.date.toLocalDate() == day }.sumOf { it.amount }
+        if (oneOff != 0.0) list.add(CostSegment("Eenmalig", OneOffColor, oneOff))
+        return list
+    }
+
+    /** Kosten per voorziening in een maand: verbruik + volledige vaste kosten; plus eenmalig. */
+    private fun monthSegments(data: AppData, m: YearMonth, market: Double?): List<CostSegment> {
+        val list = data.activeUtilities.mapNotNull { u ->
+            val daily = UsageEngine.daily(data.readings(u))
+            if (daily.keys.none { YearMonth.from(it) == m }) return@mapNotNull null
+            val supplier = data.supplierFor(u, m.year) ?: return@mapNotNull null
+            CostSegment(u.title, u.color,
+                Costs.usageCost(data, u, m.atDay(1), m.plusMonths(1).atDay(1), market, daily) + Costs.fixedNet(supplier))
+        }.toMutableList()
+        val oneOff = data.oneOffs.filter { YearMonth.from(it.date.toLocalDate()) == m }.sumOf { it.amount }
+        if (oneOff != 0.0) list.add(CostSegment("Eenmalig", OneOffColor, oneOff))
+        return list
+    }
 
     private fun total(values: List<Double?>, metric: Metric): Double? {
         val v = values.filterNotNull()

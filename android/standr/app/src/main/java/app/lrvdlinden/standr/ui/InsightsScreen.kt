@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,6 +43,7 @@ import app.lrvdlinden.standr.StandrApp
 import app.lrvdlinden.standr.data.Format
 import app.lrvdlinden.standr.data.NL
 import app.lrvdlinden.standr.data.Utility
+import kotlin.math.roundToInt
 
 private val CostColor = Color(0xFF4C6BFF)
 private val PriceColor = Color(0xFFF5B731)
@@ -125,12 +128,20 @@ fun InsightsScreen() {
                 if (selected == null && result.total != null) {
                     Text(if (result.isAverage) "gemiddeld" else "totaal", fontSize = 11.sp, color = S.c.muted, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End)
                 }
-                InsightsChart(
-                    data = result.chart, color = color, unit = metric.unit, selected = selected,
-                    onSelect = { selected = it },
-                    emptyText = emptyText(metric, period),
-                    format = ::axis,
-                )
+                val segs = result.segments
+                if (segs != null) {
+                    CostBarsChart(
+                        segments = segs, xLabels = result.chart.xLabels, selected = selected,
+                        onSelect = { selected = it }, emptyText = emptyText(metric, period), format = ::axis,
+                    )
+                } else {
+                    InsightsChart(
+                        data = result.chart, color = color, unit = metric.unit, selected = selected,
+                        onSelect = { selected = it },
+                        emptyText = emptyText(metric, period),
+                        format = ::axis,
+                    )
+                }
                 PillRow(Modifier.fillMaxWidth()) {
                     Period.entries.forEach { p ->
                         Pill(p.letter, period == p, { period = p; compare = 0 }, Modifier.weight(1f))
@@ -141,6 +152,16 @@ fun InsightsScreen() {
                         Pill(label, compare == i, { compare = i }, Modifier.weight(1f))
                     }
                 }
+            }
+        }
+        result.segments?.let { segs ->
+            if (segs.any { it.isNotEmpty() }) item {
+                val sel = selected
+                CostBreakdown(
+                    segments = if (sel != null) segs.getOrElse(sel) { emptyList() } else segs.flatten(),
+                    periodLabel = sel?.let { result.chart.pointLabels.getOrNull(it)?.replaceFirstChar { c -> c.titlecase(NL) } }
+                        ?: result.subheading,
+                )
             }
         }
         item {
@@ -156,4 +177,46 @@ private fun emptyText(metric: Metric, period: Period): String = when {
         "Per uur alleen met een automatische koppeling"
     period == Period.U || period == Period.D -> "Nog geen uurgegevens. Koppel Tibber."
     else -> "Nog geen gegevens voor deze periode"
+}
+
+
+/** Waar de kosten uit bestaan: één verdeelde balk en per voorziening bedrag en aandeel. */
+@Composable
+private fun CostBreakdown(segments: List<CostSegment>, periodLabel: String) {
+    val parts = segments.groupBy { it.name }
+        .map { (name, list) -> CostSegment(name, list.first().color, list.sumOf { it.value }) }
+        .filter { it.value != 0.0 }
+        .sortedByDescending { it.value }
+    val total = parts.sumOf { it.value }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(S.c.chartCard).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Text("Waar je kosten uit bestaan", fontWeight = FontWeight.SemiBold, color = S.c.text)
+                Text(periodLabel, fontSize = 12.sp, color = S.c.muted)
+            }
+            Text(Format.euro(total), fontWeight = FontWeight.SemiBold, color = S.c.text)
+        }
+        val positive = parts.filter { it.value > 0 }
+        val posTotal = positive.sumOf { it.value }
+        Row(Modifier.fillMaxWidth().height(12.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            positive.forEach { p ->
+                Box(Modifier.weight((p.value / posTotal).toFloat().coerceAtLeast(0.01f)).fillMaxHeight().background(p.color))
+            }
+        }
+        parts.forEach { p ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(p.color))
+                Spacer(Modifier.width(10.dp))
+                Text(p.name, color = S.c.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text(if (total > 0) "${(p.value / total * 100).roundToInt()} %" else "–", color = S.c.muted, fontSize = 14.sp,
+                    textAlign = TextAlign.End, modifier = Modifier.width(52.dp))
+                Text(Format.euro(p.value), color = S.c.text, fontSize = 14.sp, textAlign = TextAlign.End, modifier = Modifier.width(84.dp))
+            }
+        }
+        Text("Per voorziening: verbruik plus vaste kosten (bij Tibber de echte kosten per dag). Tik op een staaf om die maand of dag te zien.",
+            fontSize = 12.sp, color = S.c.muted)
+    }
 }

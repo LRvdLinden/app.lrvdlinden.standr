@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package app.lrvdlinden.standr.ui
 
 import androidx.compose.foundation.Canvas
@@ -6,6 +8,9 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -155,4 +160,105 @@ fun niceMax(v: Double): Double {
     val f = v / base
     val nice = when { f <= 1.2 -> 1.2; f <= 1.5 -> 1.5; f <= 2 -> 2.0; f <= 3 -> 3.0; f <= 4 -> 4.0; f <= 6 -> 6.0; f <= 8 -> 8.0; else -> 10.0 }
     return ceil(nice * base * 1000) / 1000
+}
+
+/**
+ * Kosten als gestapelde staven: elke staaf verdeeld over stroom, gas, water, warmte (en eenmalig),
+ * in de kleur van de voorziening. Zelfde raster en y-as als [InsightsChart]. Tik op een staaf om hem te kiezen.
+ */
+@Composable
+fun CostBarsChart(
+    segments: List<List<CostSegment>>,
+    xLabels: List<Pair<Int, String>>,
+    selected: Int?,
+    onSelect: (Int?) -> Unit,
+    emptyText: String,
+    format: (Double) -> String,
+) {
+    val grid = S.c.chartGrid
+    val muted = S.c.muted
+    val slots = max(segments.size, 1)
+    val totals = segments.map { s -> s.filter { it.value > 0 }.sumOf { it.value } }
+    val top = niceMax(totals.maxOrNull() ?: 0.0)
+    val leftPad = 44f
+    val topPad = 22f
+    val bottomPad = 26f
+    val names = segments.flatten().map { it.name to it.color }.distinctBy { it.first }
+
+    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(260.dp).semantics { contentDescription = "Staafgrafiek van de kosten per voorziening" }) {
+            Canvas(
+                Modifier
+                    .fillMaxWidth()
+                    .height(260.dp)
+                    .pointerInput(segments) {
+                        detectTapGestures(onTap = { pos ->
+                            val w = size.width - leftPad
+                            val idx = (((pos.x - leftPad) / w) * slots).toInt().coerceIn(0, slots - 1)
+                            onSelect(if (totals.getOrNull(idx)?.let { it > 0 } == true && selected != idx) idx else null)
+                        })
+                    }
+                    .pointerInput(segments) {
+                        detectDragGestures(onDragEnd = {}, onDrag = { change, _ ->
+                            val w = size.width - leftPad
+                            val idx = (((change.position.x - leftPad) / w) * slots).toInt().coerceIn(0, slots - 1)
+                            if ((totals.getOrNull(idx) ?: 0.0) > 0) onSelect(idx)
+                        })
+                    },
+            ) {
+                val w = size.width - leftPad
+                val h = size.height - topPad - bottomPad
+                val paint = android.graphics.Paint().apply {
+                    isAntiAlias = true; textSize = 11.sp.toPx(); this.color = muted.toArgb()
+                }
+                for (i in 0..3) {
+                    val v = top * i / 3
+                    val y = topPad + h - (h * i / 3f)
+                    drawLine(grid, Offset(leftPad, y), Offset(size.width, y), strokeWidth = 1f,
+                        pathEffect = if (i == 0) null else PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
+                    drawContext.canvas.nativeCanvas.drawText(format(v), 0f, y + 4f, paint)
+                }
+                drawContext.canvas.nativeCanvas.drawText("€", 0f, 12f, paint)
+                val slotW = w / slots
+                xLabels.forEach { (i, label) ->
+                    val x = leftPad + slotW * (i + 0.5f)
+                    val tw = paint.measureText(label)
+                    drawContext.canvas.nativeCanvas.drawText(label, (x - tw / 2).coerceIn(leftPad - 6f, size.width - tw), size.height - 6f, paint)
+                }
+                if (top <= 0.0) return@Canvas
+                val barW = slotW * 0.7f
+                val gap = 1.dp.toPx()
+                segments.forEachIndexed { i, segs ->
+                    val dim = selected != null && selected != i
+                    var y = topPad + h
+                    val x = leftPad + slotW * i + (slotW - barW) / 2
+                    segs.filter { it.value > 0 }.forEach { s ->
+                        val bh = (h * (s.value / top)).toFloat()
+                        drawRect(
+                            s.color.copy(alpha = if (dim) 0.35f else 1f),
+                            topLeft = Offset(x, y - bh),
+                            size = androidx.compose.ui.geometry.Size(barW, (bh - gap).coerceAtLeast(0.5f)),
+                        )
+                        y -= bh
+                    }
+                }
+            }
+            if (totals.all { it <= 0 }) {
+                Text(emptyText, color = S.c.muted, fontSize = 14.sp, modifier = Modifier.align(Alignment.Center))
+            }
+        }
+        // Legenda
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+        ) {
+            names.forEach { (name, c) ->
+                androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(9.dp).background(c, androidx.compose.foundation.shape.CircleShape))
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(5.dp))
+                    Text(name, fontSize = 12.sp, color = S.c.muted)
+                }
+            }
+        }
+    }
 }
