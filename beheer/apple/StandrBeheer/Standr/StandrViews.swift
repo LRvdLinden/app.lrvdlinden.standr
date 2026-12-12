@@ -104,7 +104,7 @@ struct StandrMain: View {
     @State private var showSettings = false
     @Environment(\.openURL) private var openURL
 
-    enum Part: Hashable { case overview, push }
+    enum Part: Hashable { case overview, push, catalog }
 
     var body: some View {
         NavigationStack {
@@ -112,11 +112,16 @@ struct StandrMain: View {
                 Picker("Onderdeel", selection: $section) {
                     Text("Overzicht").tag(Part.overview)
                     Text("Meldingen").tag(Part.push)
+                    Text("Tarieven").tag(Part.catalog)
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16).padding(.vertical, 8)
                 .frame(maxWidth: 520)
-                if section == .overview { overview } else { StandrPushView(store: store) }
+                switch section {
+                case .overview: overview
+                case .push: StandrPushView(store: store)
+                case .catalog: StandrCatalogView(store: store)
+                }
             }
             .background(Theme.bg)
             .navigationTitle("Standr")
@@ -157,8 +162,16 @@ struct StandrMain: View {
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            Button { Task { if section == .push { await store.loadPush() } else { await store.load() } } } label: { Label("Vernieuwen", systemImage: "arrow.clockwise") }
-                .disabled(store.loading || store.pushLoading)
+            Button {
+                Task {
+                    switch section {
+                    case .overview: await store.load()
+                    case .push: await store.loadPush()
+                    case .catalog: await store.loadCatalog()
+                    }
+                }
+            } label: { Label("Vernieuwen", systemImage: "arrow.clockwise") }
+                .disabled(store.loading || store.pushLoading || store.catalogLoading)
         }
         ToolbarItem(placement: .secondaryAction) {
             Menu {

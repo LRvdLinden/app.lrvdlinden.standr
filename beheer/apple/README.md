@@ -16,10 +16,13 @@ het web-beheer op standr.lrvdlinden.app/beheer. Zelfde gegevens en dezelfde gede
   Homey Insights-stijl (W · M · K · J); populairste pagina's, verwijzers, apparaten, Android (APK op de site), App Store Connect.
 - **Meldingen:** bereik (iPhone, iPad, actieve Android-installaties), versies in gebruik, automatische update-meldingen
   aan/uit per platform, testmelding, handmatig bericht, geschiedenis met intrekken.
+- **Tarieven (build 2):** de tarievencatalogus van het Standr-project (`standr_catalog`) per voorziening en jaar
+  bekijken en aanpassen, leverancier toevoegen, jaar kopiëren (bv. 2026 → 2027), aan/uit (nooit verwijderen).
+  Wijzigingen gelden voor nieuwe keuzes en voor gebruikers die het tarief nooit zelf aanpasten.
 - **Instellingen:** vergrendelen met Face ID / Touch ID (op de Mac na 5 minuten niet voorop), Weergave
   (Automatisch/Licht/Donker), sessie en uitloggen, links, "Meer apps van de ontwikkelaar", versie en build.
 
-`StandrBeheer/Standr/StandrStore.swift` en `StandrViews.swift` zijn overgenomen uit LRbeheer
+`StandrBeheer/Standr/StandrStore.swift`, `StandrViews.swift` en `StandrCatalogView.swift` zijn overgenomen uit LRbeheer
 (`LRvdLinden/app.lrvdlinden` → `beheer/LRbeheer/Environments/Standr/`). Verschillen: eigen `@main`, geen LRbeheer-shell,
 `UserDefaults.standard`, eigen Keychain-service, `StatTile` in plaats van `BekendrTile`, `DayFormat` in plaats van
 `BekendrStats.dayFormatter`, en Instellingen in het Meer-menu. **Houd beide gelijk:** een wijziging aan het
@@ -29,7 +32,8 @@ Standr-beheer gaat in LRbeheer, in deze app en in het web-beheer.
 
 De centrale functie `lrbeheer` (Supabase-project van Tunr): `standr_login` (gedeelde inlog → token van 12 uur in de
 sleutelhanger), `standr_stats`, `standr_push_overview`, `standr_push_settings`, `standr_push_test`, `standr_send`,
-`standr_message_cancel`. De app stuurt geen `Origin`, net als LRbeheer. Een 401 op een meldingen-actie logt niet uit
+`standr_message_cancel`, en voor Tarieven `standr_catalog_list`, `standr_catalog_save`, `standr_catalog_copy_year`,
+`standr_catalog_toggle` (503 `not_configured` zolang het Standr-project niet aan lrbeheer gekoppeld is). De app stuurt geen `Origin`, net als LRbeheer. Een 401 op een meldingen-actie logt niet uit
 als de sessie verder werkt (dan staat die actie nog niet op de server).
 
 Pushmeldingen naar deze app zijn er (nog) niet: `lrbeheer` stuurt naar het topic van LRbeheer. Kan later met een eigen
