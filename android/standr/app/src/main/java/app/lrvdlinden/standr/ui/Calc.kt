@@ -121,8 +121,8 @@ object InsightsData {
             Period.W -> {
                 val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).minusWeeks(compare.toLong())
                 val days = (0..6).map { monday.plusDays(it.toLong()) }
-                val segs = if (metric is Metric.Kosten) days.map { d -> if (d.isAfter(today)) emptyList() else daySegments(data, d, market) } else null
-                val values = segs?.map { s -> if (s.isEmpty()) null else s.sumOf { it.value } }
+                val segs: List<List<CostSegment>>? = if (metric is Metric.Kosten) days.map { d -> if (d.isAfter(today)) emptyList() else daySegments(data, d, market) } else null
+                val values: List<Double?> = segs?.map { s -> if (s.isEmpty()) null else s.sumOf { it.value } }
                     ?: days.map { d -> if (d.isAfter(today)) null else dayValue(data, metric, d, market) }
                 val x = days.mapIndexed { i, d -> i to d.dayOfWeek.getDisplayName(TextStyle.SHORT, NL) }
                 val sub = "${days.first().format(fmt("d MMM"))} – ${days.last().format(fmt("d MMM"))}"
@@ -131,8 +131,8 @@ object InsightsData {
             Period.M -> {
                 val ym = YearMonth.from(today).minusMonths(compare.toLong())
                 val days = (1..ym.lengthOfMonth()).map { ym.atDay(it) }
-                val segs = if (metric is Metric.Kosten) days.map { d -> if (d.isAfter(today)) emptyList() else daySegments(data, d, market) } else null
-                val values = segs?.map { s -> if (s.isEmpty()) null else s.sumOf { it.value } }
+                val segs: List<List<CostSegment>>? = if (metric is Metric.Kosten) days.map { d -> if (d.isAfter(today)) emptyList() else daySegments(data, d, market) } else null
+                val values: List<Double?> = segs?.map { s -> if (s.isEmpty()) null else s.sumOf { it.value } }
                     ?: days.map { d -> if (d.isAfter(today)) null else dayValue(data, metric, d, market) }
                 val x = listOf(1, 8, 15, 22, 29).filter { it <= days.size }.map { it - 1 to "$it" }
                 Result(ChartData(values, x, days.map { it.format(fmt("d MMMM")) }), heading, ym.format(fmt("MMMM yyyy")), total(values, metric), false, segs)
@@ -140,8 +140,8 @@ object InsightsData {
             Period.J -> {
                 val year = today.year - compare
                 val months = (1..12).map { YearMonth.of(year, it) }
-                val segs = if (metric is Metric.Kosten) months.map { m -> if (m.atDay(1).isAfter(today)) emptyList() else monthSegments(data, m, market) } else null
-                val values = segs?.map { s -> if (s.isEmpty()) null else s.sumOf { it.value } }
+                val segs: List<List<CostSegment>>? = if (metric is Metric.Kosten) months.map { m -> if (m.atDay(1).isAfter(today)) emptyList() else monthSegments(data, m, market) } else null
+                val values: List<Double?> = segs?.map { s -> if (s.isEmpty()) null else s.sumOf { it.value } }
                     ?: months.map { m -> if (m.atDay(1).isAfter(today)) null else monthValue(data, metric, m, market) }
                 val x = months.mapIndexed { i, m -> i to m.month.getDisplayName(TextStyle.NARROW, NL).uppercase(NL) }
                 Result(ChartData(values, x, months.map { it.format(fmt("MMMM yyyy")) }), heading, "$year", total(values, metric), false, segs)
