@@ -370,3 +370,14 @@ revoke all on function public.standr_catalog_bump() from public, anon, authentic
 drop trigger if exists standr_catalog_bump on public.standr_catalog;
 create trigger standr_catalog_bump after insert or update or delete on public.standr_catalog
   for each statement execute function public.standr_catalog_bump();
+
+-- Service role (alleen server: beheer via lrbeheer, workflows) mag alles in public.
+-- Nieuwe Supabase-projecten geven tabellen niet meer vanzelf aan service_role; zonder dit gaven de tabs
+-- Tarieven en Accounts in het beheer "permission denied" (HTTP 500).
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+alter default privileges in schema public grant execute on functions to service_role;
