@@ -58,6 +58,18 @@ jobs:
           [ "$code" -lt 300 ] || { echo "::error::Schema mislukt (HTTP $code)"; exit 1; }
           echo "::notice::Schema toegepast"
 
+      - name: Tarievencatalogus (seed, overschrijft niets)
+        run: |
+          python3 -c 'import json;print(json.dumps({"query":open("supabase/catalog-seed.sql").read()}))' > /tmp/q.json
+          code=$(curl -s -o /tmp/r.txt -w '%{http_code}' -X POST "$API/projects/$REF/database/query" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @/tmp/q.json)
+          head -c 300 /tmp/r.txt; echo
+          [ "$code" -lt 300 ] || { echo "::error::Catalogus-seed mislukt (HTTP $code)"; exit 1; }
+          python3 -c 'import json;print(json.dumps({"query":"select count(*) as n, (select value from public.standr_catalog_meta where key = \x27catalog\x27) as meta from public.standr_catalog"}))' > /tmp/q.json
+          curl -s -X POST "$API/projects/$REF/database/query" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" --data @/tmp/q.json > /tmp/r.txt
+          echo "::notice::Catalogus: $(head -c 300 /tmp/r.txt)"
+
       - name: Accountmails, honeypot-hook en Auth-instellingen
         env:
           S_HOST: ${{ secrets.STANDR_SMTP_HOST }}

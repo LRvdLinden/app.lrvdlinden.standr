@@ -299,3 +299,74 @@ language sql security definer set search_path = public, auth as $$
   );
 $$;
 revoke all on function public.standr_account_stats() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Tarievencatalogus (openbaar): ingebouwde leveranciers en tarieven per jaar. Apps en website halen hem op;
+-- alleen de service role (beheer) schrijft. Contract: docs/tariff-catalog.md. Seed: supabase/catalog-seed.sql.
+create table if not exists public.standr_catalog (
+  id text primary key,
+  utility text not null check (utility in ('stroom', 'gas', 'water', 'warmte')),
+  name text not null,
+  year int not null check (year between 2020 and 2100),
+  is_dynamic boolean not null default false,
+  supports_tibber boolean not null default false,
+  unit_price numeric not null default 0 check (unit_price >= 0),
+  dynamic_markup numeric not null default 0 check (dynamic_markup >= 0),
+  energy_tax_per_unit numeric not null default 0 check (energy_tax_per_unit >= 0),
+  extra_tax_per_unit numeric not null default 0 check (extra_tax_per_unit >= 0),
+  fixed_per_year numeric not null default 0 check (fixed_per_year >= 0),
+  grid_per_year numeric not null default 0 check (grid_per_year >= 0),
+  meter_per_year numeric not null default 0 check (meter_per_year >= 0),
+  rent_per_year numeric not null default 0 check (rent_per_year >= 0),
+  reduction_per_year numeric not null default 0 check (reduction_per_year >= 0),
+  note text not null default '',
+  sort int not null default 0,
+  active boolean not null default true,
+  updated_at timestamptz not null default now(),
+  unique (utility, name, year)
+);
+alter table public.standr_catalog enable row level security;
+drop policy if exists standr_catalog_read on public.standr_catalog;
+create policy standr_catalog_read on public.standr_catalog for select to anon, authenticated using (active);
+revoke insert, update, delete, truncate on public.standr_catalog from anon, authenticated;
+grant select on public.standr_catalog to anon, authenticated;
+
+create table if not exists public.standr_catalog_meta (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.standr_catalog_meta enable row level security;
+drop policy if exists standr_catalog_meta_read on public.standr_catalog_meta;
+create policy standr_catalog_meta_read on public.standr_catalog_meta for select to anon, authenticated using (true);
+revoke insert, update, delete, truncate on public.standr_catalog_meta from anon, authenticated;
+grant select on public.standr_catalog_meta to anon, authenticated;
+
+create or replace function public.standr_catalog_touch() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  new.updated_at := now();
+  return new;
+end $$;
+drop trigger if exists standr_catalog_touch on public.standr_catalog;
+create trigger standr_catalog_touch before insert or update on public.standr_catalog
+  for each row execute function public.standr_catalog_touch();
+
+-- Na elke wijziging: versie +1 en de jaren per voorziening opnieuw uitrekenen.
+create or replace function public.standr_catalog_bump() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v int; y jsonb;
+begin
+  select coalesce((value->>'version')::int, 0) + 1 into v from public.standr_catalog_meta where key = 'catalog';
+  v := coalesce(v, 1);
+  select coalesce(jsonb_object_agg(utility, years), '{}'::jsonb) into y
+  from (select utility, jsonb_agg(distinct year order by year) as years from public.standr_catalog where active group by utility) t;
+  insert into public.standr_catalog_meta (key, value, updated_at)
+  values ('catalog', jsonb_build_object('version', v, 'years', y), now())
+  on conflict (key) do update set value = excluded.value, updated_at = now();
+  return null;
+end $$;
+revoke all on function public.standr_catalog_bump() from public, anon, authenticated;
+drop trigger if exists standr_catalog_bump on public.standr_catalog;
+create trigger standr_catalog_bump after insert or update or delete on public.standr_catalog
+  for each statement execute function public.standr_catalog_bump();
