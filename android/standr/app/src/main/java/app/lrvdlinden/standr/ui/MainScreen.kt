@@ -3,6 +3,7 @@ package app.lrvdlinden.standr.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -148,6 +149,8 @@ fun OverviewScreen(onOpen: (Utility) -> Unit, onEnter: () -> Unit) {
     val prices by StandrApp.live.prices.collectAsStateWithLifecycle()
     val gas by StandrApp.live.gasPrice.collectAsStateWithLifecycle()
     val status by StandrApp.live.status.collectAsStateWithLifecycle()
+    val pendingUpdate by app.lrvdlinden.standr.notify.UpdateCheck.pending.collectAsStateWithLifecycle()
+    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
     val today = LocalDate.now(ZONE)
@@ -177,6 +180,19 @@ fun OverviewScreen(onOpen: (Utility) -> Unit, onEnter: () -> Unit) {
             item {
                 Text("⚠ " + app.lrvdlinden.standr.data.SettlementResult.OVERVIEW_NOTICE, fontSize = 12.sp, color = S.c.warning,
                     modifier = Modifier.padding(horizontal = 4.dp))
+            }
+            pendingUpdate?.let { u ->
+                item {
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(S.c.accent.copy(alpha = 0.12f))
+                            .clickable { uriHandler.openUri(u.url.ifBlank { "https://standr.lrvdlinden.app/android/" }) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Versie ${u.version} (${u.build}) staat klaar", modifier = Modifier.weight(1f), color = S.c.text, fontWeight = FontWeight.SemiBold)
+                        Text("Bijwerken", color = S.c.accent, fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
             if (data.homeWizard.any { it.live }) {
                 item { HomeWizardNowCard() }

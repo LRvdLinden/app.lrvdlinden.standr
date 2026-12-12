@@ -129,6 +129,21 @@ fun SettingsScreen() {
             }
         }
         item {
+            var updates by remember { mutableStateOf(app.lrvdlinden.standr.notify.UpdateCheck.enabled(context)) }
+            Card {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Melding bij een nieuwe versie", color = S.c.text)
+                        Text("Standr kijkt elke paar uur of er een nieuwe versie is, met een willekeurig apparaatnummer. Tik op de melding om de nieuwe APK te downloaden.",
+                            fontSize = 12.sp, color = S.c.muted)
+                    }
+                    Switch(checked = updates, onCheckedChange = { on ->
+                        updates = on; app.lrvdlinden.standr.notify.UpdateCheck.setEnabled(context, on)
+                    })
+                }
+            }
+        }
+        item {
             Card {
                 LinkRow("Privacyverklaring") { open(PRIVACY_URL) }
                 LinkRow("Support en contact") { open(SUPPORT_URL) }

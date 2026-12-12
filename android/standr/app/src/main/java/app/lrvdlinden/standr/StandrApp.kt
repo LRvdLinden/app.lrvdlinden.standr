@@ -20,6 +20,8 @@ class StandrApp : Application() {
         Reminder.createChannel(this)
         Reminder.schedule(this)
         app.lrvdlinden.standr.data.HomeWizardSync.schedule(this)
+        app.lrvdlinden.standr.notify.UpdateCheck.createChannel(this)
+        app.lrvdlinden.standr.notify.UpdateCheck.schedule(this)
     }
 
     companion object {
