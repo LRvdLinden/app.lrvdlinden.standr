@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<!-- Standr: vierkante reel (1080x1080), tijdlijn in JavaScript zoals de reels van Pasr: window.setT(t) zet alles op tijdstip t. -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1080px;overflow:hidden}
+body{font-family:"Inter Display",Inter,system-ui,sans-serif;color:#fff;-webkit-font-smoothing:antialiased;
+ background:radial-gradient(90% 70% at 80% 0%,#4058F0 0%,rgba(64,88,240,0) 60%),radial-gradient(70% 60% at 0% 100%,#2B3FB8 0%,rgba(43,63,184,0) 60%),#121726}
+.scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;opacity:0}
+h1{font-size:92px;line-height:1.02;font-weight:800;letter-spacing:-.035em;text-align:center}
+h1 em{font-style:normal;background:linear-gradient(90deg,#9FB1FF,#C9D3FF);-webkit-background-clip:text;color:transparent}
+.sub{font-size:34px;color:#C9D3FF;margin-top:18px;text-align:center}
+.brand{display:flex;align-items:center;gap:22px}
+.brand img{width:120px;height:120px;border-radius:28px;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.brand b{font-size:96px;font-weight:800;letter-spacing:-.04em}
+/* tegels */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:56px;width:820px}
+.tile{background:#fff;color:#121726;border-radius:34px;padding:30px 32px;box-shadow:0 22px 50px rgba(0,0,0,.35)}
+.tile .ic{width:64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:34px}
+.tile .n{font-size:30px;font-weight:700;margin-top:18px}
+.tile .u{font-size:24px;color:#6B7280;margin-top:4px}
+.tile .c{font-size:52px;font-weight:800;letter-spacing:-.02em;margin-top:12px;font-variant-numeric:tabular-nums}
+/* staven */
+.chart{margin-top:56px;width:860px;height:500px;background:#1C2033;border-radius:38px;padding:38px 40px 30px;position:relative;box-shadow:0 22px 50px rgba(0,0,0,.35)}
+.bars{position:absolute;left:40px;right:40px;bottom:78px;top:110px;display:flex;align-items:flex-end;gap:22px}
+.bar{flex:1;display:flex;flex-direction:column-reverse;border-radius:10px;overflow:hidden}
+.bar i{display:block}
+.months{position:absolute;left:40px;right:40px;bottom:30px;display:flex;gap:22px;font-size:24px;color:#9AA3BD}
+.months span{flex:1;text-align:center}
+.legend{display:flex;gap:24px;font-size:24px;color:#D7DEFF}
+.legend span{display:flex;align-items:center;gap:10px}.legend i{width:16px;height:16px;border-radius:50%;display:block}
+.total{position:absolute;right:40px;top:30px;font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}
+/* afrekening + live */
+.card{background:#fff;color:#121726;border-radius:36px;padding:36px 40px;width:820px;box-shadow:0 22px 50px rgba(0,0,0,.35)}
+.row{display:flex;justify-content:space-between;align-items:baseline;font-size:30px;padding:14px 0;border-bottom:1px solid #E5E7EB}
+.row:last-child{border:0}.row b{font-variant-numeric:tabular-nums}
+.big{font-size:60px;font-weight:800;color:#16A34A;font-variant-numeric:tabular-nums}
+.live{display:flex;gap:26px;margin-top:30px;width:820px}
+.lv{flex:1;background:#1C2033;border-radius:30px;padding:28px 30px}
+.lv small{font-size:24px;color:#9AA3BD;display:flex;align-items:center;gap:10px}
+.dot{width:14px;height:14px;border-radius:50%;background:#7ED321;box-shadow:0 0 0 0 rgba(126,211,33,.6)}
+.lv b{display:block;font-size:56px;font-weight:800;margin-top:10px;font-variant-numeric:tabular-nums}
+/* eind */
+.btns{display:flex;gap:22px;margin-top:46px}
+.btn{display:flex;align-items:center;gap:14px;background:#fff;color:#121726;border-radius:22px;padding:22px 32px;font-size:30px;font-weight:700}
+.btn.alt{background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(255,255,255,.25)}
+.url{font-size:34px;color:#C9D3FF;margin-top:26px}
+</style></head><body>
+
+<section class="scene" id="s1" style="justify-content:center">
+  <div class="brand" id="s1b"><img src="ICON" alt=""><b>standr</b></div>
+  <h1 id="s1h" style="margin-top:56px">Weet wat je huis<br><em>elke maand</em> kost</h1>
+</section>
+
+<section class="scene" id="s2" style="padding-top:110px">
+  <h1>Alles op <em>één plek</em></h1>
+  <div class="tiles">
+    <div class="tile"><div class="ic" style="background:#EEF9E0">⚡</div><div class="n">Stroom</div><div class="u">286 kWh</div><div class="c" data-to="84.12">€ 0</div></div>
+    <div class="tile"><div class="ic" style="background:#FBE7FE">🔥</div><div class="n">Gas</div><div class="u">96 m³</div><div class="c" data-to="131.40">€ 0</div></div>
+    <div class="tile"><div class="ic" style="background:#E3EEFF">💧</div><div class="n">Water</div><div class="u">8,4 m³</div><div class="c" data-to="16.31">€ 0</div></div>
+    <div class="tile"><div class="ic" style="background:#FDE9E1">♨️</div><div class="n">Stadsverwarming</div><div class="u">1,6 GJ</div><div class="c" data-to="117.86">€ 0</div></div>
+  </div>
+</section>
+
+<section class="scene" id="s3" style="padding-top:110px">
+  <h1>Zie waar je<br><em>kosten</em> heen gaan</h1>
+  <div class="chart">
+    <div class="legend"><span><i style="background:#7ED321"></i>Stroom</span><span><i style="background:#D83CF2"></i>Gas</span><span><i style="background:#3B82F6"></i>Water</span><span><i style="background:#F2683A"></i>Warmte</span></div>
+    <div class="total" id="tot">€ 0</div>
+    <div class="bars" id="bars"></div>
+    <div class="months"><span>jul</span><span>aug</span><span>sep</span><span>okt</span><span>nov</span><span>dec</span></div>
+  </div>
+</section>
+
+<section class="scene" id="s4" style="padding-top:110px">
+  <h1>Bijbetalen of<br><em>geld terug?</em></h1>
+  <div class="card" style="margin-top:50px">
+    <div class="row"><span>Kosten tot nu toe</span><b>€ 1.308</b></div>
+    <div class="row"><span>Betaalde voorschotten</span><b>€ 1.600</b></div>
+    <div class="row" style="align-items:center"><span>Tot nu toe te veel betaald</span><span class="big" id="terug">€ 0</span></div>
+  </div>
+  <div class="live">
+    <div class="lv"><small><span class="dot" id="d1"></span>Nu · HomeWizard</small><b id="w">412 W</b></div>
+    <div class="lv"><small><span class="dot" id="d2" style="background:#3B82F6"></span>Water nu</small><b id="l">6,2 L/min</b></div>
+  </div>
+</section>
+
+<section class="scene" id="s5" style="justify-content:center">
+  <img src="ICON" alt="" id="s5i" style="width:220px;height:220px;border-radius:50px;box-shadow:0 24px 60px rgba(0,0,0,.45)">
+  <h1 style="margin-top:46px;font-size:84px">Weet wat je huis<br><em>elke maand</em> kost</h1>
+  <div class="btns"><span class="btn">Download in de App Store</span><span class="btn alt">Download voor Android</span></div>
+  <div class="url">Gratis · standr.lrvdlinden.app</div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const back = (x) => { x = clamp(x); const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const euro = (v) => "€ " + v.toLocaleString("nl-NL", { minimumFractionDigits: v < 1000 ? 2 : 0, maximumFractionDigits: v < 1000 ? 2 : 0 });
+const SC = [["s1", 0, 3.2], ["s2", 3.0, 7.2], ["s3", 7.0, 11.4], ["s4", 11.2, 15.2], ["s5", 15.0, 19.0]];
+const DATA = [[52, 38, 14, 36], [55, 30, 15, 34], [60, 44, 14, 58], [72, 88, 15, 92], [80, 122, 16, 110], [84, 131, 16, 118]];
+const COL = ["#7ED321", "#D83CF2", "#3B82F6", "#F2683A"];
+const MAX = 360;
+const bars = $("bars");
+DATA.forEach(() => { const b = document.createElement("div"); b.className = "bar"; COL.forEach(c => { const i = document.createElement("i"); i.style.background = c; b.appendChild(i); }); bars.appendChild(b); });
+function fade(el, t, a, z) { const fin = ease((t - a) / 0.35), fout = ease((z - t) / 0.35); el.style.opacity = Math.min(fin, fout); }
+window.setT = function (t) {
+  SC.forEach(([id, a, z]) => { const el = $(id); fade(el, t, a, z); el.style.transform = `translateY(${(1 - ease((t - a) / 0.5)) * 40}px)`; });
+  // 1: merk en kop
+  $("s1b").style.transform = `scale(${0.8 + 0.2 * back(t / 0.7)})`;
+  $("s1h").style.opacity = ease((t - 0.6) / 0.6);
+  // 2: tegels springen in en tellen op
+  document.querySelectorAll("#s2 .tile").forEach((el, i) => {
+    const a = 3.4 + i * 0.25; el.style.transform = `scale(${0.6 + 0.4 * back((t - a) / 0.5)})`; el.style.opacity = ease((t - a) / 0.3);
+    const c = el.querySelector(".c"); c.textContent = euro(+c.dataset.to * ease((t - a - 0.2) / 1.4));
+  });
+  // 3: gestapelde staven groeien maand na maand
+  let total = 0;
+  [...bars.children].forEach((b, i) => {
+    const k = ease((t - 7.6 - i * 0.32) / 0.7);
+    b.style.height = "100%";
+    [...b.children].forEach((seg, j) => { seg.style.height = (DATA[i][j] / MAX * 100 * k) + "%"; });
+    total += DATA[i].reduce((s, v) => s + v, 0) * k;
+  });
+  $("tot").textContent = euro(Math.round(total));
+  // 4: terug-bedrag en live waarden
+  $("terug").textContent = euro(291.52 * ease((t - 11.9) / 1.4));
+  const w = 412 + Math.round(60 * Math.sin(t * 3.1) + 25 * Math.sin(t * 7.3));
+  $("w").textContent = w + " W";
+  $("l").textContent = (6.2 + 0.4 * Math.sin(t * 2.3)).toFixed(1).replace(".", ",") + " L/min";
+  const pulse = (t * 1.3) % 1; [$("d1"), $("d2")].forEach(d => d.style.boxShadow = `0 0 0 ${pulse * 14}px rgba(126,211,33,${0.5 * (1 - pulse)})`);
+  // 5: eindkaart
+  $("s5i").style.transform = `scale(${0.7 + 0.3 * back((t - 15.1) / 0.7)})`;
+};
+window.setT(0); window.__ready = true;
+</script>
+</body></html>
