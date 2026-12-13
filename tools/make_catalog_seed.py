@@ -23,59 +23,78 @@ def row(utility, name, year=YEAR, **kw):
             r[k] = round(r[k], 6)
     return r
 
-def electricity(name, dynamic, fixed_per_month, tibber=False, unit_price=0.27):
-    return row("stroom", name, is_dynamic=dynamic, supports_tibber=tibber, unit_price=unit_price,
-               dynamic_markup=0.0242 if dynamic else 0.0, energy_tax_per_unit=ET_E if dynamic else 0.0,
-               fixed_per_year=fixed_per_month * 12, grid_per_year=GRID_E, reduction_per_year=RED,
-               note="Dynamisch: marktprijs + opslag + energiebelasting." if dynamic else "Vast of variabel tarief: controleer je contract.")
+ET_E27, ET_G27, RED27, BOL27 = 0.1065, 0.7457, 628.69, 0.601
+CHECKED = "stand 13-12-2026"
 
-def gas(name, dynamic, fixed_per_month, unit_price=1.38):
-    return row("gas", name, is_dynamic=dynamic, unit_price=unit_price, dynamic_markup=0.09 if dynamic else 0.0,
-               energy_tax_per_unit=ET_G if dynamic else 0.0, fixed_per_year=fixed_per_month * 12, grid_per_year=GRID_G,
-               note="Dynamisch: dagprijs + opslag + energiebelasting." if dynamic else "Controleer je contract.")
+def electricity(name, dynamic, fixed_per_year, unit_price=0.27, markup=0.0, tibber=False, year=YEAR, note=""):
+    et, red = (ET_E, RED) if year == 2026 else (ET_E27, RED27)
+    return row("stroom", name, year, is_dynamic=dynamic, supports_tibber=tibber, unit_price=unit_price,
+               dynamic_markup=markup if dynamic else 0.0, energy_tax_per_unit=et if dynamic else 0.0,
+               fixed_per_year=fixed_per_year, grid_per_year=GRID_E, reduction_per_year=red, note=note)
 
-def water(name, per_m3, fixed, note="Tarieven 2026"):
-    return row("water", name, unit_price=per_m3, extra_tax_per_unit=BOL, fixed_per_year=fixed, note=note)
+def gas(name, dynamic, fixed_per_year, unit_price=1.38, markup=0.0, year=YEAR, note=""):
+    et = ET_G if year == 2026 else ET_G27
+    return row("gas", name, year, is_dynamic=dynamic, unit_price=unit_price, dynamic_markup=markup if dynamic else 0.0,
+               energy_tax_per_unit=et if dynamic else 0.0, fixed_per_year=fixed_per_year, grid_per_year=GRID_G, note=note)
 
-def heat(name, year):
-    if year == 2027:
-        return row("warmte", name, 2027, unit_price=59.31, fixed_per_year=671.89, meter_per_year=36.81, rent_per_year=194.83,
-                   note="ACM-maximum 2027, controleer Mijn Warmte bij je leverancier. " + AFLEVERSET)
+def water(name, per_m3, fixed, year=YEAR, note=""):
+    return row("water", name, year, unit_price=per_m3, extra_tax_per_unit=BOL if year == 2026 else BOL27,
+               fixed_per_year=fixed, note=note)
+
+AFLEVERSET = "De afleverset verschilt per situatie: Ennatuurlijk noemt € 217,84 voor een set met koude; is de set van jou, zet hem op € 0."
+def heat(name, note):
     return row("warmte", name, 2026, unit_price=40.97, fixed_per_year=615.66, meter_per_year=33.73, rent_per_year=178.51,
-               note="ACM-maximum 2026. " + AFLEVERSET)
+               note=note + " " + AFLEVERSET)
 
-CTR = "Controleer de tarieven op je rekening."
-rows = [
-    electricity("Tibber", True, 5.99, tibber=True), electricity("Frank Energie", True, 4.99),
-    electricity("ANWB Energie", True, 5.99), electricity("Zonneplan", True, 6.25),
-    electricity("Vattenfall", False, 7.00), electricity("Eneco", False, 7.50), electricity("Essent", False, 7.25),
-    electricity("Greenchoice", False, 7.00), electricity("Budget Energie", False, 6.50), electricity("Vandebron", False, 8.00),
-    gas("Tibber", True, 5.99), gas("Frank Energie", True, 4.99), gas("ANWB Energie", True, 5.99),
-    gas("Vattenfall", False, 7.00), gas("Eneco", False, 7.50), gas("Essent", False, 7.25),
-    gas("Greenchoice", False, 7.00), gas("Budget Energie", False, 6.50),
-    water("Vitens", 1.34, 56.68), water("Dunea", 1.58, 98.55),
-    water("WML", 1.28, 90.00, "Controleer het vastrecht op je rekening."),
-    water("Brabant Water", 1.20, 75.00, CTR), water("Evides", 1.45, 80.00, CTR), water("Oasen", 1.40, 80.00, CTR),
-    water("PWN", 1.75, 75.00, CTR), water("Waternet", 1.40, 70.00, CTR),
-    water("Waterbedrijf Groningen", 1.05, 80.00, CTR), water("WMD Drinkwater", 1.10, 105.00, CTR),
-    row("water", "Vitens", 2027, unit_price=1.38, extra_tax_per_unit=BOL_2027, fixed_per_year=58.53,
-        note="Tarieven 2027 van Vitens. De belasting op leidingwater 2027 is nog een verwachting (€ 0,551 excl. btw)."),
-]
-for y in (2026, 2027):
-    rows += [heat(n, y) for n in ["Ennatuurlijk", "Vattenfall", "Eneco", "HVC", "Firan"]]
-
-# Tibber 2027 (bron: Tibber-helpcentrum, bedragen incl. 21% btw). Netbeheer 2027 en de opslag van Tibber zijn nog
-# niet bekend: die blijven op 2026 staan. Salderen stopt op 1 januari 2027.
+# Bronnen (incl. btw; variabele contracten: prijs per kWh/m³ incl. energiebelasting, vaste leveringskosten per jaar):
+# - dynamisch: inkoopvergoeding en vaste kosten van Frank Energie (vergelijking april 2026), ANWB (stroomvoorspeller.nl),
+#   Tibber (keuze.nl, juli 2026; gas via zonneplan.nl). Opslag 2027 nog niet bekend: gelijk aan 2026.
+# - variabel: keuze.nl 11-12-2026 (Vattenfall, Eneco, Budget), mijnenergierapport.nl (Greenchoice, vaste kosten Eneco en
+#   Budget), Essent (2026 en per 1-1-2027), selectra.nl (Vandebron, november 2026).
+# - water 2026: Vewin Tarievenoverzicht 2026 (excl. btw, hier × 1,09); 2027: aandeelhoudersbesluiten (h2owaternetwerk.nl).
+# - warmte 2026: Ennatuurlijk-tarievenblad en keuze.nl (Vattenfall, Eneco en Ennatuurlijk rekenen het ACM-maximum).
+#   Warmte 2027: de leveranciers hebben hun tarieven nog niet gepubliceerd, dus geen 2027-rijen.
+DYN = "Dynamisch: marktprijs + opslag + energiebelasting."
+DYN_G = "Dynamisch: dagprijs + opslag + energiebelasting."
 SALDEREN_2027 = ("Vanaf 2027 geen salderen meer: teruglevering levert de beursprijs per kwartier op, zonder energiebelasting "
                  "(bij een negatieve prijs kost terugleveren geld). Netbeheerkosten 2027: controleer je netbeheerder.")
-rows += [
-    row("stroom", "Tibber", 2027, is_dynamic=True, supports_tibber=True, unit_price=0.27, dynamic_markup=0.0242,
-        energy_tax_per_unit=0.1065, fixed_per_year=5.99 * 12, grid_per_year=GRID_E, reduction_per_year=628.69,
-        note="Dynamisch: marktprijs + opslag + energiebelasting 2027. " + SALDEREN_2027),
-    row("gas", "Tibber", 2027, is_dynamic=True, unit_price=1.38, dynamic_markup=0.09, energy_tax_per_unit=0.7457,
-        fixed_per_year=5.99 * 12, grid_per_year=GRID_G,
-        note="Dynamisch: dagprijs + opslag + energiebelasting 2027. Netbeheerkosten 2027: controleer je netbeheerder."),
-]
+OPSLAG27 = "Opslag en vaste kosten 2027 nog niet bekend: gelijk aan 2026."
+VAR = f"Variabel tarief incl. energiebelasting ({CHECKED}); het tarief kan per maand wijzigen, controleer je rekening."
+
+dynamic_e = [("Tibber", 0.0198, 71.88, True), ("Frank Energie", 0.0182, 87.00, False),
+             ("ANWB Energie", 0.0180, 102.00, False), ("Zonneplan", 0.0200, 75.00, False)]
+variable_e = [("Vattenfall", 0.324, 107.88), ("Eneco", 0.368, 131.88), ("Essent", 0.31092, 125.88),
+              ("Greenchoice", 0.26627, 127.05), ("Budget Energie", 0.427, 119.88), ("Vandebron", 0.3977, 125.91)]
+dynamic_g = [("Tibber", 0.0749, 71.88), ("Frank Energie", 0.0799, 87.00), ("ANWB Energie", 0.0591, 102.00)]
+variable_g = [("Vattenfall", 1.73, 95.88), ("Eneco", 1.97, 107.88), ("Essent", 1.49963, 75.84),
+              ("Greenchoice", 1.47004, 114.95), ("Budget Energie", 1.95, 119.88)]
+
+rows = []
+for n, m, f, t in dynamic_e: rows.append(electricity(n, True, f, markup=m, tibber=t, note=DYN))
+for n, p, f in variable_e: rows.append(electricity(n, False, f, unit_price=p, note=VAR))
+for n, m, f in dynamic_g: rows.append(gas(n, True, f, markup=m, note=DYN_G))
+for n, p, f in variable_g: rows.append(gas(n, False, f, unit_price=p, note=VAR))
+W26 = "Tarieven 2026 (Vewin), incl. 9% btw."
+for n, p, f in [("Vitens", 1.34, 56.68), ("Dunea", 1.58, 98.55), ("WML", 1.31, 118.92), ("Brabant Water", 1.0355, 95.75),
+                ("Evides", 1.3298, 101.05), ("Oasen", 1.199, 114.07), ("PWN", 1.9838, 97.12), ("Waternet", 1.2862, 98.70),
+                ("Waterbedrijf Groningen", 1.2644, 107.62), ("WMD Drinkwater", 1.2426, 132.86)]:
+    rows.append(water(n, p, f, note=W26))
+rows += [heat(n, "Tarief 2026 van " + n + " (gelijk aan het ACM-maximum).") for n in ["Ennatuurlijk", "Vattenfall", "Eneco"]]
+rows += [heat(n, "Tarief 2026: niet bij " + n + " zelf gecontroleerd (ACM-maximum); controleer je rekening.") for n in ["HVC", "Firan"]]
+
+# 2027
+for n, m, f, t in dynamic_e:
+    rows.append(electricity(n, True, f, markup=m, tibber=t, year=2027, note=DYN + " " + OPSLAG27 + " " + SALDEREN_2027))
+rows.append(electricity("Essent", False, 131.88, unit_price=0.38321, year=2027,
+                        note="Variabel tarief per 1-1-2027 van Essent, incl. energiebelasting. " + SALDEREN_2027))
+for n, m, f in dynamic_g:
+    rows.append(gas(n, True, f, markup=m, year=2027, note=DYN_G + " " + OPSLAG27))
+rows.append(gas("Essent", False, 87.84, unit_price=1.87588, year=2027, note="Variabel tarief per 1-1-2027 van Essent, incl. energiebelasting."))
+W27 = "Tarieven 2027 van het waterbedrijf, incl. 9% btw. Belasting op leidingwater 2027 nog een verwachting (€ 0,551 excl. btw)."
+for n, p, f in [("Vitens", 1.38, 58.53), ("Dunea", 1.71, 109.46), ("Brabant Water", 1.08, 95.75), ("Evides", 1.43, 108.92),
+                ("Oasen", 1.383, 114.07), ("PWN", 2.04, 100.30), ("Waternet", 1.5805, 97.12),
+                ("Waterbedrijf Groningen", 1.3298, 112.73), ("WMD Drinkwater", 1.3625, 145.48)]:
+    rows.append(water(n, p, f, year=2027, note=W27))
 
 def slug(s): return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 order = {}
@@ -86,7 +105,7 @@ for r in rows:
     r["sort"] = order[r["utility"]].index(r["name"])
     r["id"] = f'{r["utility"]}:{slug(r["name"])}:{r["year"]}'
 
-assert len(rows) == 41 and len({r["id"] for r in rows}) == 41, len(rows)
+assert len(rows) == 51 and len({r["id"] for r in rows}) == 51, len(rows)
 cols = ["id", "utility", "name", "year", "is_dynamic", "supports_tibber", "unit_price", "dynamic_markup", "energy_tax_per_unit",
         "extra_tax_per_unit", "fixed_per_year", "grid_per_year", "meter_per_year", "rent_per_year", "reduction_per_year", "note", "sort"]
 def lit(v):
@@ -94,13 +113,28 @@ def lit(v):
     if isinstance(v, (int, float)): return repr(v)
     return "'" + str(v).replace("'", "''") + "'"
 lines = [f"({', '.join(lit(r[c]) for c in cols)})" for r in rows]
-sql = ("-- Gegenereerd door tools/make_catalog_seed.py uit de ingebouwde tarieven van de apps. Niet met de hand wijzigen.\n"
-       "-- Bestaande rijen worden nooit overschreven (on conflict do nothing).\n"
+# Bijwerken naar de opgezochte tarieven: alleen rijen die nog precies de vorige seedwaarden hebben (dus niet in het
+# beheer aangepast). De vorige seedwaarden staan in supabase/catalog-previous.json (de lijst van vóór deze wijziging).
+VALS = ["is_dynamic", "supports_tibber", "unit_price", "dynamic_markup", "energy_tax_per_unit", "extra_tax_per_unit",
+        "fixed_per_year", "grid_per_year", "meter_per_year", "rent_per_year", "reduction_per_year", "note", "sort"]
+prev_path = ROOT / "supabase/catalog-previous.json"
+prev = {r["id"]: r for r in json.loads(prev_path.read_text())} if prev_path.exists() else {}
+upd = []
+for r in rows:
+    o = prev.get(r["id"])
+    if not o or all(o.get(c) == r[c] for c in VALS): continue
+    sets = ", ".join(f"{c} = {lit(r[c])}" for c in VALS)
+    cond = " and ".join(f"{c} = {lit(o[c])}" for c in VALS if c not in ("sort",))
+    upd.append(f"update public.standr_catalog set {sets}\n where id = {lit(r['id'])} and {cond};")
+gone = [i for i in prev if i not in {r["id"] for r in rows}]
+deact = [f"update public.standr_catalog set active = false where id = {lit(i)} and note = {lit(prev[i]['note'])};" for i in gone]
+sql = ("-- Gegenereerd door tools/make_catalog_seed.py. Niet met de hand wijzigen.\n"
+       "-- Nieuwe rijen erbij (bestaande worden niet overschreven); daarna alleen ongewijzigde rijen bijwerken.\n"
        f"insert into public.standr_catalog ({', '.join(cols)}) values\n" + ",\n".join(lines) + "\non conflict (id) do nothing;\n"
-       "\n-- Correctie energiebelasting gas 2026 (0,7268 -> 0,7267 per m3, bron Tibber). Alleen rijen die nog de oude\n"
-       "-- waarde hebben; een tarief dat in het beheer is aangepast blijft staan.\n"
-       "update public.standr_catalog set energy_tax_per_unit = 0.7267\n"
-       " where utility = 'gas' and year = 2026 and energy_tax_per_unit = 0.7268;\n")
+       "\n-- Opgezochte tarieven (stand 13-12-2026): alleen rijen die nog de vorige seedwaarden hebben.\n"
+       + "\n".join(upd) + "\n"
+       "\n-- Niet meer in de lijst (bv. warmte 2027: leveranciers hebben nog geen tarieven): uitzetten, alleen als ongewijzigd.\n"
+       + "\n".join(deact) + "\n")
 (ROOT / "supabase/catalog-seed.sql").write_text(sql)
 (ROOT / "supabase/catalog.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n")
 print(len(rows), "rijen")

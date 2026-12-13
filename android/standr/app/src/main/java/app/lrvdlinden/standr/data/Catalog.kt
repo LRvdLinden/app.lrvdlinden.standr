@@ -42,12 +42,6 @@ object Tariffs {
             "en is de set van jou, dan betaal je geen huur. Zet hem dan op 0 of op het bedrag van je rekening.",
     )
 
-    /** Warmte 2027: ACM-maximum € 59,31 per GJ en max. € 903,53 vaste kosten in totaal (verdeeld naar rato van 2026). */
-    private fun heat2027(name: String) = Supplier(
-        id = "tpl-warmte-$name-2027", name = name, utility = Utility.WARMTE, year = 2027, unitPrice = 59.31,
-        fixedPerYear = 671.89, meterPerYear = 36.81, rentPerYear = 194.83,
-        note = "ACM-maximum 2027, controleer bij je leverancier. De afleverset verschilt per situatie (0 als de set van jou is).",
-    )
 
     /**
      * Water 2027: alleen Vitens heeft de tarieven al bekendgemaakt (€ 1,38 per m³, vastrecht € 58,53, incl. 9% btw).
@@ -104,7 +98,6 @@ object Tariffs {
 
     private val heatNames = listOf("Ennatuurlijk", "Vattenfall", "Eneco", "HVC", "Firan")
     private val heatSuppliers = heatNames.map(::heat)
-    private val heatSuppliers2027 = heatNames.map(::heat2027)
 
     /** Jaren waarvoor er (ook) ingebouwde tarieven zijn naast [YEAR]. */
     private val BUNDLED_EXTRA_YEARS = listOf(2027)
@@ -121,13 +114,12 @@ object Tariffs {
     /** Ingebouwd sjabloon van een leverancier voor een jaar (zonder servergegevens). */
     fun bundledTemplate(name: String, u: Utility, year: Int): Supplier? = when {
         year == YEAR -> bundledTemplates(u).firstOrNull { it.name.equals(name, ignoreCase = true) }
-        u == Utility.WARMTE && year == 2027 -> heatSuppliers2027.firstOrNull { it.name.equals(name, ignoreCase = true) }
         u == Utility.WATER && year == 2027 -> waterSuppliers2027.firstOrNull { it.name.equals(name, ignoreCase = true) }
         else -> null
     }
 
     private fun bundledYears(u: Utility): Set<Int> = setOf(YEAR) + when (u) {
-        Utility.WARMTE, Utility.WATER -> BUNDLED_EXTRA_YEARS
+        Utility.WATER -> BUNDLED_EXTRA_YEARS
         else -> emptyList()
     }
 
@@ -146,7 +138,7 @@ object Tariffs {
         val remote = RemoteCatalog.templates.filter { it.utility == u && it.year == year }
         val bundled = when (year) {
             YEAR -> bundledTemplates(u)
-            else -> (heatSuppliers2027 + waterSuppliers2027).filter { it.utility == u && it.year == year }
+            else -> waterSuppliers2027.filter { it.utility == u && it.year == year }
         }
         val merged = bundled.map { b -> remote.firstOrNull { it.name.equals(b.name, ignoreCase = true) } ?: b }
         val extra = remote.filter { r -> bundled.none { it.name.equals(r.name, ignoreCase = true) } }
