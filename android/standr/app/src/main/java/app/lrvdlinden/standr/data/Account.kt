@@ -320,6 +320,8 @@ object Account {
                 if (_needsChoice.value) return@withLock false
                 for (t in TABLES) push(t, token)
                 for (t in TABLES) pull(t, token)
+                // Dubbelen die via de sync binnenkwamen opruimen; de verwijdering gaat bij de volgende sync mee.
+                withContext(Dispatchers.Main) { StandrApp.store.removeDuplicates() }
                 val now = System.currentTimeMillis()
                 state.edit().putLong("lastSync", now).apply()
                 _lastSync.value = now

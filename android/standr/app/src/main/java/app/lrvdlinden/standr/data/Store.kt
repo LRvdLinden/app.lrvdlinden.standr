@@ -55,6 +55,34 @@ class Store(context: Context) {
 
     init {
         ensureYearRecords()
+        removeDuplicates()
+    }
+
+    /**
+     * Ruimt dubbele leveranciers op: zelfde voorziening, naam, jaar en soort, met precies dezelfde tarieven (ontstaan als
+     * twee toestellen, of app en site, hetzelfde tarief los aanmaken). Het record dat in gebruik is blijft staan, anders
+     * dat met het kleinste id (zelfde regel als de accountsync en de iOS-app). Records met andere waarden blijven altijd
+     * staan. Met een account gaat het verwijderen als tombstone mee naar de server.
+     */
+    fun removeDuplicates() {
+        val d = _data.value
+        val used = d.setups.mapNotNull { it.supplierId }.toSet()
+        val drop = mutableMapOf<String, String>() // verwijderd id -> behouden id
+        d.suppliers.groupBy { "${it.utility}|${it.name.lowercase()}|${it.year}|${it.isCustom}" }.values
+            .filter { it.size > 1 }
+            .forEach { group ->
+                val sorted = group.sortedWith(compareBy<Supplier>({ if (it.id in used) 0 else 1 }, { it.id.lowercase() }))
+                val keep = sorted.first()
+                val fp = RemoteCatalog.fingerprint(keep)
+                sorted.drop(1).filter { RemoteCatalog.fingerprint(it) == fp }.forEach { drop[it.id] = keep.id }
+            }
+        if (drop.isEmpty()) return
+        update { cur ->
+            cur.copy(
+                suppliers = cur.suppliers.filter { it.id !in drop },
+                setups = cur.setups.map { st -> st.supplierId?.let { drop[it] }?.let { st.copy(supplierId = it) } ?: st },
+            )
+        }
     }
 
     /** Maakt voor de gekozen (ingebouwde) leveranciers automatisch de records van volgende jaren aan, bv. warmte 2027. */

@@ -109,6 +109,7 @@ object RemoteCatalog {
             val store = app.lrvdlinden.standr.StandrApp.store
             store.ensureYearRecords()
             store.applyTemplateUpdates()
+            store.removeDuplicates()
         }
         return applied
     }
