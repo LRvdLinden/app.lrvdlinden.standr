@@ -8,7 +8,7 @@ import json, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 YEAR = 2026
-ET_E, ET_G, RED, BOL = 0.1108, 0.7268, 628.96, 0.477
+ET_E, ET_G, RED, BOL = 0.1108, 0.7267, 628.96, 0.477
 GRID_E, GRID_G = 462.0, 262.0
 BOL_2027 = 0.601
 AFLEVERSET = "De afleverset verschilt per situatie: Ennatuurlijk noemt € 217,84 voor een set met koude; is de set van jou, zet hem op € 0."
@@ -96,7 +96,11 @@ def lit(v):
 lines = [f"({', '.join(lit(r[c]) for c in cols)})" for r in rows]
 sql = ("-- Gegenereerd door tools/make_catalog_seed.py uit de ingebouwde tarieven van de apps. Niet met de hand wijzigen.\n"
        "-- Bestaande rijen worden nooit overschreven (on conflict do nothing).\n"
-       f"insert into public.standr_catalog ({', '.join(cols)}) values\n" + ",\n".join(lines) + "\non conflict (id) do nothing;\n")
+       f"insert into public.standr_catalog ({', '.join(cols)}) values\n" + ",\n".join(lines) + "\non conflict (id) do nothing;\n"
+       "\n-- Correctie energiebelasting gas 2026 (0,7268 -> 0,7267 per m3, bron Tibber). Alleen rijen die nog de oude\n"
+       "-- waarde hebben; een tarief dat in het beheer is aangepast blijft staan.\n"
+       "update public.standr_catalog set energy_tax_per_unit = 0.7267\n"
+       " where utility = 'gas' and year = 2026 and energy_tax_per_unit = 0.7268;\n")
 (ROOT / "supabase/catalog-seed.sql").write_text(sql)
 (ROOT / "supabase/catalog.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n")
 print(len(rows), "rijen")

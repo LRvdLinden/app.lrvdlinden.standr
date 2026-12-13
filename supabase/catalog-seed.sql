@@ -11,9 +11,9 @@ insert into public.standr_catalog (id, utility, name, year, is_dynamic, supports
 ('stroom:greenchoice:2026', 'stroom', 'Greenchoice', 2026, false, false, 0.27, 0.0, 0.0, 0.0, 84.0, 462.0, 0.0, 0.0, 628.96, 'Vast of variabel tarief: controleer je contract.', 7),
 ('stroom:budget-energie:2026', 'stroom', 'Budget Energie', 2026, false, false, 0.27, 0.0, 0.0, 0.0, 78.0, 462.0, 0.0, 0.0, 628.96, 'Vast of variabel tarief: controleer je contract.', 8),
 ('stroom:vandebron:2026', 'stroom', 'Vandebron', 2026, false, false, 0.27, 0.0, 0.0, 0.0, 96.0, 462.0, 0.0, 0.0, 628.96, 'Vast of variabel tarief: controleer je contract.', 9),
-('gas:tibber:2026', 'gas', 'Tibber', 2026, true, false, 1.38, 0.09, 0.7268, 0.0, 71.88, 262.0, 0.0, 0.0, 0.0, 'Dynamisch: dagprijs + opslag + energiebelasting.', 0),
-('gas:frank-energie:2026', 'gas', 'Frank Energie', 2026, true, false, 1.38, 0.09, 0.7268, 0.0, 59.88, 262.0, 0.0, 0.0, 0.0, 'Dynamisch: dagprijs + opslag + energiebelasting.', 1),
-('gas:anwb-energie:2026', 'gas', 'ANWB Energie', 2026, true, false, 1.38, 0.09, 0.7268, 0.0, 71.88, 262.0, 0.0, 0.0, 0.0, 'Dynamisch: dagprijs + opslag + energiebelasting.', 2),
+('gas:tibber:2026', 'gas', 'Tibber', 2026, true, false, 1.38, 0.09, 0.7267, 0.0, 71.88, 262.0, 0.0, 0.0, 0.0, 'Dynamisch: dagprijs + opslag + energiebelasting.', 0),
+('gas:frank-energie:2026', 'gas', 'Frank Energie', 2026, true, false, 1.38, 0.09, 0.7267, 0.0, 59.88, 262.0, 0.0, 0.0, 0.0, 'Dynamisch: dagprijs + opslag + energiebelasting.', 1),
+('gas:anwb-energie:2026', 'gas', 'ANWB Energie', 2026, true, false, 1.38, 0.09, 0.7267, 0.0, 71.88, 262.0, 0.0, 0.0, 0.0, 'Dynamisch: dagprijs + opslag + energiebelasting.', 2),
 ('gas:vattenfall:2026', 'gas', 'Vattenfall', 2026, false, false, 1.38, 0.0, 0.0, 0.0, 84.0, 262.0, 0.0, 0.0, 0.0, 'Controleer je contract.', 3),
 ('gas:eneco:2026', 'gas', 'Eneco', 2026, false, false, 1.38, 0.0, 0.0, 0.0, 90.0, 262.0, 0.0, 0.0, 0.0, 'Controleer je contract.', 4),
 ('gas:essent:2026', 'gas', 'Essent', 2026, false, false, 1.38, 0.0, 0.0, 0.0, 87.0, 262.0, 0.0, 0.0, 0.0, 'Controleer je contract.', 5),
@@ -43,3 +43,8 @@ insert into public.standr_catalog (id, utility, name, year, is_dynamic, supports
 ('stroom:tibber:2027', 'stroom', 'Tibber', 2027, true, true, 0.27, 0.0242, 0.1065, 0.0, 71.88, 462.0, 0.0, 0.0, 628.69, 'Dynamisch: marktprijs + opslag + energiebelasting 2027. Vanaf 2027 geen salderen meer: teruglevering levert de beursprijs per kwartier op, zonder energiebelasting (bij een negatieve prijs kost terugleveren geld). Netbeheerkosten 2027: controleer je netbeheerder.', 0),
 ('gas:tibber:2027', 'gas', 'Tibber', 2027, true, false, 1.38, 0.09, 0.7457, 0.0, 71.88, 262.0, 0.0, 0.0, 0.0, 'Dynamisch: dagprijs + opslag + energiebelasting 2027. Netbeheerkosten 2027: controleer je netbeheerder.', 0)
 on conflict (id) do nothing;
+
+-- Correctie energiebelasting gas 2026 (0,7268 -> 0,7267 per m3, bron Tibber). Alleen rijen die nog de oude
+-- waarde hebben; een tarief dat in het beheer is aangepast blijft staan.
+update public.standr_catalog set energy_tax_per_unit = 0.7267
+ where utility = 'gas' and year = 2026 and energy_tax_per_unit = 0.7268;
