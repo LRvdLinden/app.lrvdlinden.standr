@@ -43,7 +43,7 @@ Eén rij met `key = 'catalog'`, `value = {"version": <int>, "years": {"stroom": 
 ### Seed
 
 `supabase/catalog-seed.sql` wordt gemaakt door `tools/make_catalog_seed.py` uit de ingebouwde tarieven
-(39 rijen: stroom 10, gas 8, water 10 + Vitens 2027, warmte 5 × 2026 en 2027). De seed doet
+(41 rijen: stroom 10 + Tibber 2027, gas 8 + Tibber 2027, water 10 + Vitens 2027, warmte 5 × 2026 en 2027). De seed doet
 `on conflict (id) do nothing`: hij vult alleen aan en overschrijft nooit wat er al staat (ook niet wat het beheer
 aanpast). `supabase/catalog.json` is dezelfde lijst als JSON (handig als ingebouwde terugval).
 

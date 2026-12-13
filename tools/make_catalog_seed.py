@@ -64,6 +64,19 @@ rows = [
 for y in (2026, 2027):
     rows += [heat(n, y) for n in ["Ennatuurlijk", "Vattenfall", "Eneco", "HVC", "Firan"]]
 
+# Tibber 2027 (bron: Tibber-helpcentrum, bedragen incl. 21% btw). Netbeheer 2027 en de opslag van Tibber zijn nog
+# niet bekend: die blijven op 2026 staan. Salderen stopt op 1 januari 2027.
+SALDEREN_2027 = ("Vanaf 2027 geen salderen meer: teruglevering levert de beursprijs per kwartier op, zonder energiebelasting "
+                 "(bij een negatieve prijs kost terugleveren geld). Netbeheerkosten 2027: controleer je netbeheerder.")
+rows += [
+    row("stroom", "Tibber", 2027, is_dynamic=True, supports_tibber=True, unit_price=0.27, dynamic_markup=0.0242,
+        energy_tax_per_unit=0.1065, fixed_per_year=5.99 * 12, grid_per_year=GRID_E, reduction_per_year=628.69,
+        note="Dynamisch: marktprijs + opslag + energiebelasting 2027. " + SALDEREN_2027),
+    row("gas", "Tibber", 2027, is_dynamic=True, unit_price=1.38, dynamic_markup=0.09, energy_tax_per_unit=0.7457,
+        fixed_per_year=5.99 * 12, grid_per_year=GRID_G,
+        note="Dynamisch: dagprijs + opslag + energiebelasting 2027. Netbeheerkosten 2027: controleer je netbeheerder."),
+]
+
 def slug(s): return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 order = {}
 for r in rows:
@@ -73,7 +86,7 @@ for r in rows:
     r["sort"] = order[r["utility"]].index(r["name"])
     r["id"] = f'{r["utility"]}:{slug(r["name"])}:{r["year"]}'
 
-assert len(rows) == 39 and len({r["id"] for r in rows}) == 39, len(rows)
+assert len(rows) == 41 and len({r["id"] for r in rows}) == 41, len(rows)
 cols = ["id", "utility", "name", "year", "is_dynamic", "supports_tibber", "unit_price", "dynamic_markup", "energy_tax_per_unit",
         "extra_tax_per_unit", "fixed_per_year", "grid_per_year", "meter_per_year", "rent_per_year", "reduction_per_year", "note", "sort"]
 def lit(v):

@@ -739,5 +739,43 @@
   "note": "ACM-maximum 2027, controleer Mijn Warmte bij je leverancier. De afleverset verschilt per situatie: Ennatuurlijk noemt € 217,84 voor een set met koude; is de set van jou, zet hem op € 0.",
   "sort": 4,
   "id": "warmte:firan:2027"
+ },
+ {
+  "utility": "stroom",
+  "name": "Tibber",
+  "year": 2027,
+  "is_dynamic": true,
+  "supports_tibber": true,
+  "unit_price": 0.27,
+  "dynamic_markup": 0.0242,
+  "energy_tax_per_unit": 0.1065,
+  "extra_tax_per_unit": 0.0,
+  "fixed_per_year": 71.88,
+  "grid_per_year": 462.0,
+  "meter_per_year": 0.0,
+  "rent_per_year": 0.0,
+  "reduction_per_year": 628.69,
+  "note": "Dynamisch: marktprijs + opslag + energiebelasting 2027. Vanaf 2027 geen salderen meer: teruglevering levert de beursprijs per kwartier op, zonder energiebelasting (bij een negatieve prijs kost terugleveren geld). Netbeheerkosten 2027: controleer je netbeheerder.",
+  "sort": 0,
+  "id": "stroom:tibber:2027"
+ },
+ {
+  "utility": "gas",
+  "name": "Tibber",
+  "year": 2027,
+  "is_dynamic": true,
+  "supports_tibber": false,
+  "unit_price": 1.38,
+  "dynamic_markup": 0.09,
+  "energy_tax_per_unit": 0.7457,
+  "extra_tax_per_unit": 0.0,
+  "fixed_per_year": 71.88,
+  "grid_per_year": 262.0,
+  "meter_per_year": 0.0,
+  "rent_per_year": 0.0,
+  "reduction_per_year": 0.0,
+  "note": "Dynamisch: dagprijs + opslag + energiebelasting 2027. Netbeheerkosten 2027: controleer je netbeheerder.",
+  "sort": 0,
+  "id": "gas:tibber:2027"
  }
 ]
