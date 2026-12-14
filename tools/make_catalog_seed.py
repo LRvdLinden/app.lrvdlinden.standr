@@ -95,6 +95,8 @@ for n, p, f in [("Vitens", 1.38, 58.53), ("Dunea", 1.71, 109.46), ("Brabant Wate
                 ("Oasen", 1.383, 114.07), ("PWN", 2.04, 100.30), ("Waternet", 1.5805, 97.12),
                 ("Waterbedrijf Groningen", 1.3298, 112.73), ("WMD Drinkwater", 1.3625, 145.48)]:
     rows.append(water(n, p, f, year=2027, note=W27))
+rows.append(row("warmte", "Ennatuurlijk", 2027, unit_price=59.31, fixed_per_year=683.95, meter_per_year=35.51, rent_per_year=184.08,
+                note="Tarief 2027 van Ennatuurlijk (brief december 2026), incl. btw. " + AFLEVERSET))
 
 def slug(s): return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 order = {}
@@ -105,7 +107,7 @@ for r in rows:
     r["sort"] = order[r["utility"]].index(r["name"])
     r["id"] = f'{r["utility"]}:{slug(r["name"])}:{r["year"]}'
 
-assert len(rows) == 51 and len({r["id"] for r in rows}) == 51, len(rows)
+assert len(rows) == 52 and len({r["id"] for r in rows}) == 52, len(rows)
 cols = ["id", "utility", "name", "year", "is_dynamic", "supports_tibber", "unit_price", "dynamic_markup", "energy_tax_per_unit",
         "extra_tax_per_unit", "fixed_per_year", "grid_per_year", "meter_per_year", "rent_per_year", "reduction_per_year", "note", "sort"]
 def lit(v):
@@ -126,6 +128,8 @@ for r in rows:
     sets = ", ".join(f"{c} = {lit(r[c])}" for c in VALS)
     cond = " and ".join(f"{c} = {lit(o[c])}" for c in VALS if c not in ("sort",))
     upd.append(f"update public.standr_catalog set {sets}\n where id = {lit(r['id'])} and {cond};")
+new_ids = [r for r in rows if prev and r["id"] not in prev]
+react = [f"update public.standr_catalog set {', '.join(f'{c} = {lit(r[c])}' for c in VALS)}, active = true\n where id = {lit(r['id'])} and not active;" for r in new_ids]
 gone = [i for i in prev if i not in {r["id"] for r in rows}]
 deact = [f"update public.standr_catalog set active = false where id = {lit(i)} and note = {lit(prev[i]['note'])};" for i in gone]
 sql = ("-- Gegenereerd door tools/make_catalog_seed.py. Niet met de hand wijzigen.\n"
@@ -134,7 +138,9 @@ sql = ("-- Gegenereerd door tools/make_catalog_seed.py. Niet met de hand wijzige
        "\n-- Opgezochte tarieven (stand 13-12-2026): alleen rijen die nog de vorige seedwaarden hebben.\n"
        + "\n".join(upd) + "\n"
        "\n-- Niet meer in de lijst (bv. warmte 2027: leveranciers hebben nog geen tarieven): uitzetten, alleen als ongewijzigd.\n"
-       + "\n".join(deact) + "\n")
+       + "\n".join(deact) + "\n"
+       "\n-- Nieuw in de lijst maar eerder uitgezet (bv. warmte 2027 zodra de leverancier publiceert): weer aanzetten.\n"
+       + "\n".join(react) + "\n")
 (ROOT / "supabase/catalog-seed.sql").write_text(sql)
 (ROOT / "supabase/catalog.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n")
 print(len(rows), "rijen")

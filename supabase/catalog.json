@@ -967,5 +967,24 @@
   "note": "Tarieven 2027 van het waterbedrijf, incl. 9% btw. Belasting op leidingwater 2027 nog een verwachting (€ 0,551 excl. btw).",
   "sort": 9,
   "id": "water:wmd-drinkwater:2027"
+ },
+ {
+  "utility": "warmte",
+  "name": "Ennatuurlijk",
+  "year": 2027,
+  "is_dynamic": false,
+  "supports_tibber": false,
+  "unit_price": 59.31,
+  "dynamic_markup": 0.0,
+  "energy_tax_per_unit": 0.0,
+  "extra_tax_per_unit": 0.0,
+  "fixed_per_year": 683.95,
+  "grid_per_year": 0.0,
+  "meter_per_year": 35.51,
+  "rent_per_year": 184.08,
+  "reduction_per_year": 0.0,
+  "note": "Tarief 2027 van Ennatuurlijk (brief december 2026), incl. btw. De afleverset verschilt per situatie: Ennatuurlijk noemt € 217,84 voor een set met koude; is de set van jou, zet hem op € 0.",
+  "sort": 0,
+  "id": "warmte:ennatuurlijk:2027"
  }
 ]
